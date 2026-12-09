@@ -1,0 +1,112 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
+using Module.Application.Contracts.Auth;
+using Module.Application.Contracts.Profile;
+
+namespace Module.Test.Integration;
+
+[Trait("Category", "integration")]
+public class AuthenticationApiTests : ModuleApiTestBase
+{
+    [Fact]
+    [Trait("Category", "positive")]
+    [Trait("Category", "critical-path")]
+    [Trait("Category", "end-to-end")]
+    [Trait("Category", "security")]
+    public async Task Signup_profile_refresh_and_logout_work_end_to_end()
+    {
+        var registration = CreateRegistration();
+
+        var auth = await RegisterAsync(registration);
+
+        Assert.False(string.IsNullOrWhiteSpace(auth.Token));
+        Assert.False(string.IsNullOrWhiteSpace(auth.RefreshToken));
+
+        Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", auth.Token);
+        var profileResponse = await Client.GetAsync("/api/auth/profile");
+
+        Assert.True(profileResponse.IsSuccessStatusCode,
+            $"Profile request returned {(int)profileResponse.StatusCode}: {profileResponse.Headers.WwwAuthenticate}");
+        var profile = await profileResponse.Content.ReadFromJsonAsync<ProfileResponse>();
+        Assert.Equal(registration.Username, profile!.Username);
+
+        var profileUpdate = await Client.PatchAsJsonAsync("/api/auth/profile",
+            new UpdateProfileRequest(registration.Username, "Updated", "Profile", registration.Email));
+        var changePassword = await Client.PatchAsJsonAsync("/api/auth/profile/password",
+            new ChangePasswordRequest("StrongPassword123", "NewPassword123", "NewPassword123"));
+
+        Assert.Equal(HttpStatusCode.OK, profileUpdate.StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, changePassword.StatusCode);
+
+        var refreshResponse = await Client.PostAsJsonAsync(
+            "/api/auth/refresh", new RefreshRequest(auth.RefreshToken));
+
+        Assert.Equal(HttpStatusCode.Unauthorized, refreshResponse.StatusCode);
+
+        var loginResponse = await Client.PostAsJsonAsync(
+            "/api/auth/login", new LoginRequest(registration.Username, "NewPassword123"));
+        var refreshed = await loginResponse.Content.ReadFromJsonAsync<AuthResponse>();
+
+        Assert.Equal(HttpStatusCode.OK, loginResponse.StatusCode);
+        Assert.NotNull(refreshed);
+
+        var refreshAfterLogin = await Client.PostAsJsonAsync(
+            "/api/auth/refresh", new RefreshRequest(refreshed!.RefreshToken));
+        refreshed = await refreshAfterLogin.Content.ReadFromJsonAsync<AuthResponse>();
+
+        Assert.Equal(HttpStatusCode.OK, refreshAfterLogin.StatusCode);
+        Assert.NotNull(refreshed);
+
+        var logout = await Client.PostAsJsonAsync(
+            "/api/auth/logout", new LogoutRequest(refreshed!.RefreshToken));
+
+        Assert.Equal(HttpStatusCode.NoContent, logout.StatusCode);
+
+        var reused = await Client.PostAsJsonAsync(
+            "/api/auth/refresh", new RefreshRequest(refreshed.RefreshToken));
+
+        Assert.Equal(HttpStatusCode.Unauthorized, reused.StatusCode);
+    }
+
+    [Fact]
+    [Trait("Category", "negative")]
+    [Trait("Category", "security")]
+    public async Task Invalid_signup_is_rejected_and_protected_endpoint_requires_authentication()
+    {
+        var invalidRequest = new RegisterRequest("x", "bad-email", "weak", "", "");
+
+        var invalidSignup = await Client.PostAsJsonAsync("/api/auth/signup", invalidRequest);
+        var protectedRequest = await Client.GetAsync("/api/users");
+
+        Assert.Equal(HttpStatusCode.BadRequest, invalidSignup.StatusCode);
+        using var validationResponse = await invalidSignup.Content.ReadFromJsonAsync<JsonDocument>();
+        Assert.NotNull(validationResponse);
+        var responseBody = validationResponse.RootElement;
+        Assert.Equal((int)HttpStatusCode.BadRequest, responseBody.GetProperty("status").GetInt32());
+        var validationMessages = responseBody.GetProperty("message");
+        Assert.Equal(JsonValueKind.Object, validationMessages.ValueKind);
+        var passwordMessages = validationMessages.GetProperty("Password");
+        Assert.Equal(JsonValueKind.Array, passwordMessages.ValueKind);
+        Assert.True(passwordMessages.GetArrayLength() > 1);
+        Assert.Equal(JsonValueKind.String, validationMessages.GetProperty("Name").ValueKind);
+        Assert.Equal(HttpStatusCode.Unauthorized, protectedRequest.StatusCode);
+    }
+
+    [Fact]
+    [Trait("Category", "negative")]
+    [Trait("Category", "security")]
+    public async Task Login_rejects_invalid_password_and_signup_rejects_duplicate_email()
+    {
+        var registration = CreateRegistration();
+        await RegisterAsync(registration);
+
+        var invalidLogin = await Client.PostAsJsonAsync(
+            "/api/auth/login", new LoginRequest(registration.Username, "WrongPassword123"));
+        var duplicateSignup = await Client.PostAsJsonAsync("/api/auth/signup", registration);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, invalidLogin.StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, duplicateSignup.StatusCode);
+    }
+}

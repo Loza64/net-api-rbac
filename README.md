@@ -1,0 +1,397 @@
+# API de gestión de usuarios, roles y permisos
+
+API REST construida con .NET 10 y Oracle. Implementa autenticación con JWT, administración de usuarios y un modelo de autorización basado en roles y permisos.
+
+## Arquitectura
+
+La solución aplica Clean Architecture para separar las reglas de negocio, los casos de uso, la infraestructura y el transporte HTTP. Las dependencias apuntan hacia el núcleo: `Domain` no depende de los demás módulos; `Application` depende de `Domain`; `Infrastructure` implementa las abstracciones de `Application`; `Api` es el punto de entrada y conecta los módulos.
+
+```text
+Module.Api
+  ├── Module.Application
+  │     └── Module.Domain
+  └── Module.Infrastructure
+        ├── Module.Application
+        └── Module.Domain
+```
+
+| Proyecto | Responsabilidad |
+|---|---|
+| `Module.Domain` | Entidades (`User`, `Role`, `Permission`, `RefreshToken`, `Upload`), entidades base y constantes para roles y permisos. No contiene referencias a paquetes NuGet. |
+| `Module.Application` | Casos de uso y servicios de autenticación, perfiles, usuarios, roles y catálogo de permisos; contratos/DTOs; validadores; mapeos; paginación; e interfaces que abstraen persistencia, tokens, contraseñas y caché de permisos. |
+| `Module.Infrastructure` | Persistencia con Entity Framework Core y Oracle, configuración del modelo, implementaciones de hashing/tokens/permisos y siembra inicial de datos. |
+| `Module.Api` | Aplicación ASP.NET Core: controladores, autenticación JWT, autorización por permisos, filtro de validación, manejo de errores, OpenAPI y configuración de inicio. |
+| `Module.Test` | Pruebas unitarias e integración HTTP para validaciones, tokens, contraseñas y flujos principales de autenticación y administración. |
+
+Los controladores delegan en los servicios de `Application`. Estos usan interfaces del módulo, no dependen directamente de Oracle. `IApplicationDbContext` expone el acceso a entidades y `IUnitOfWork` centraliza `SaveChangesAsync` y permite ejecutar operaciones de varios pasos en una transacción. `AppDbContext` implementa ambas interfaces y se registra con el mismo ciclo de vida scoped para que cada operación comparta una única unidad de trabajo. `Infrastructure` proporciona las implementaciones y `Api` registra ambos módulos al iniciar la aplicación.
+
+## Pruebas
+
+Las pruebas están separadas por alcance: `Unit` contiene pruebas aisladas de validadores, hashing y tokens; `Integration` verifica persistencia con SQLite y flujos HTTP completos mediante `WebApplicationFactory`. La suite de integración no requiere una instancia de Oracle. Las pruebas tienen traits xUnit para distinguir casos positivos, negativos y de integración.
+
+Ejecuta todas las pruebas:
+
+```powershell
+dotnet test Module.Test\Module.Test.csproj
+```
+
+Ejecuta solo las pruebas unitarias o de integración:
+
+```powershell
+dotnet test Module.Test\Module.Test.csproj --filter "FullyQualifiedName~Module.Test.Unit"
+dotnet test Module.Test\Module.Test.csproj --filter "Category=integration"
+```
+
+Ejecuta las pruebas definidas en una clase. En .NET, el filtro se aplica por nombre de clase de pruebas, no por ruta del archivo:
+
+```powershell
+dotnet test Module.Test\Module.Test.csproj --filter "FullyQualifiedName~AuthenticationRequestValidatorTests"
+```
+
+Ejecuta una prueba (método) específica usando su nombre:
+
+```powershell
+dotnet test Module.Test\Module.Test.csproj --filter "FullyQualifiedName~RegisterRequestValidator_accepts_valid_registration"
+```
+
+### Cobertura de código
+
+Para ver la cobertura en el navegador, el recolector de Microsoft genera un archivo Cobertura y ReportGenerator crea el informe HTML.
+
+Desde la raíz del repositorio, restaura ReportGenerator una sola vez:
+
+```powershell
+dotnet tool restore
+```
+
+Después, ejecuta las pruebas con cobertura, genera el informe y ábrelo:
+
+```powershell
+Remove-Item -Recurse -Force .\TestResults\Coverage -ErrorAction SilentlyContinue
+dotnet test .\Module.Test\Module.Test.csproj --collect:"Code Coverage" --settings .\Module.Test\codecoverage.runsettings --results-directory .\TestResults\Coverage
+dotnet tool run reportgenerator -- "-reports:.\TestResults\Coverage\**\*.cobertura.xml" "-targetdir:.\TestResults\Coverage\report" "-reporttypes:Html" "-assemblyfilters:+Module.Api;+Module.Application;+Module.Domain;+Module.Infrastructure" "-classfilters:-Program" "-filefilters:-**/obj/**"
+Start-Process .\TestResults\Coverage\report\index.html
+```
+
+La primera línea elimina resultados de cobertura anteriores para que el informe no mezcle ejecuciones. `-filefilters:-**/obj/**` excluye del informe los archivos generados durante la compilación, que pueden desaparecer antes de que ReportGenerator los lea y provocar avisos en la terminal. El informe HTML muestra el resumen y las líneas cubiertas o pendientes por módulo, clase y archivo. `TestResults` está excluido de Git. En equipos donde Windows Application Control bloquee ReportGenerator, la UI no podrá generarse hasta que TI autorice la herramienta; el archivo Cobertura sí se puede conservar y usar después.
+
+### Crear una biblioteca y enlazar proyectos
+
+Desde la raíz del repositorio, crea una biblioteca .NET con `classlib` y agrégala a la solución existente:
+
+```powershell
+dotnet new classlib -n Module.Shared -o .\Module.Shared
+dotnet sln .\Module.slnx add .\Module.Shared\Module.Shared.csproj
+```
+
+Para que un proyecto existente use esa biblioteca, agrega una referencia desde el proyecto consumidor:
+
+```powershell
+dotnet add .\Module.Application\Module.Application.csproj reference .\Module.Shared\Module.Shared.csproj
+```
+
+Esto registra un `ProjectReference` en `Module.Application.csproj`. Usa la misma forma para enlazarla desde otro proyecto, cambiando el primer argumento por el `.csproj` consumidor. Mantén las dependencias dirigidas hacia el núcleo: por ejemplo, `Module.Domain` no debe depender de `Module.Api` ni de `Module.Infrastructure`. Después de agregar proyectos o referencias, restaura y compila:
+
+```powershell
+dotnet restore .\Module.slnx
+dotnet build .\Module.slnx
+```
+
+#### Instalar paquetes NuGet en un proyecto
+
+Los paquetes NuGet son bibliotecas externas; se agregan al `.csproj` del proyecto que realmente los utiliza. Por ejemplo, para agregar FluentValidation a `Module.Application`:
+
+```powershell
+dotnet add .\Module.Application\Module.Application.csproj package FluentValidation
+```
+
+Para solicitar una versión específica, agrega `--version`:
+
+```powershell
+dotnet add .\Module.Application\Module.Application.csproj package FluentValidation --version 11.11.0
+```
+
+Si el paquete solo se necesita en otra biblioteca, cambia la ruta del `.csproj` por la de ese proyecto. No agregues un paquete a todos los proyectos automáticamente; colócalo donde se usa y evita dependencias de infraestructura en `Module.Domain`. Después de instalarlo, restaura y compila la solución:
+
+```powershell
+dotnet restore .\Module.slnx
+dotnet build .\Module.slnx
+```
+
+## Reglas de negocio
+
+### Autenticación y cuentas
+
+- El registro público crea cuentas con el rol `USER`, cuyo único permiso por defecto es `uploads.create` (para subir su foto de perfil); no permite seleccionar otro rol. Un administrador puede cambiar el rol del usuario después.
+- El email y el nombre de usuario se normalizan quitando espacios externos y convirtiéndolos a minúsculas. Ambos deben ser únicos entre registros activos, y se puede iniciar sesión con cualquiera de los dos.
+- El nombre de usuario tiene entre 3 y 50 caracteres y admite letras, números, `_`, `.` y `-`. El email debe ser válido y tener como máximo 255 caracteres.
+- Las contraseñas deben tener entre 8 y 72 caracteres e incluir al menos una mayúscula, una minúscula y un número. Se almacenan como hash BCrypt, nunca como texto sin procesar.
+- Las cuentas bloqueadas y las cuentas cuyo rol está inactivo no pueden autenticarse.
+- El token de acceso JWT dura 15 minutos por defecto. El refresh token dura 7 días por defecto, se guarda en la base de datos como hash SHA-256 y se rota al utilizarlo.
+- Los refresh tokens pertenecen a una familia. Cerrar sesión revoca la familia; reutilizar un token usado o revocado también revoca los tokens activos de esa familia.
+- `PATCH /api/auth/profile/password` recibe `currentPassword`, `newPassword` y `confirmNewPassword`; la nueva debe ser distinta de la actual. Cambiar la contraseña revoca todas las sesiones de la cuenta. Para el super admin, el cambio se realiza mediante la variable `SUPERADMIN__PASSWORD`.
+- Los endpoints de autenticación aplican un límite de 10 solicitudes por minuto por IP.
+- El inicio de sesión responde igual (mismo mensaje y tiempo similar) si el usuario no existe o si la contraseña es incorrecta, para no revelar qué cuentas están registradas.
+
+### Roles y permisos
+
+- Cada permiso se identifica por una clave, por ejemplo `users.read` o `roles.manage`. Los permisos conocidos se mantienen en el catálogo del código y se sincronizan con la base de datos al iniciar.
+- `SUPER_ADMIN` es un rol reservado, activo y protegido. Recibe todos los permisos conocidos, incluidos los agregados al catálogo posteriormente. No se puede modificar ni eliminar y no se puede asignar desde la API.
+- `ADMIN` y `USER` son roles base: se crean al iniciar y no pueden renombrarse ni eliminarse. `ADMIN` nace sin permisos y `USER` solo con `uploads.create`; esos permisos iniciales se asignan únicamente al crear el rol, así que los cambios del super admin se respetan. `USER` es el rol del registro público, así que no conviene asignarle permisos de administración; `ADMIN` puede recibir los permisos que el super admin decida.
+- Los demás roles pueden crearse, activarse/desactivarse y recibir un conjunto completo de permisos mediante `PUT /api/roles/{id}/permissions`.
+- No se puede eliminar un rol que tenga usuarios asignados. Tampoco se puede crear otro rol con el nombre reservado `SUPER_ADMIN`.
+- La autorización de los endpoints protegidos consulta los permisos asociados al rol del usuario. Los permisos se almacenan en caché durante un máximo de dos minutos; los cambios de roles, permisos o usuarios invalidan esa caché.
+
+### Administración y persistencia
+
+- Un usuario no puede bloquearse, eliminarse ni cambiarse su propio rol.
+- La cuenta super admin no puede bloquearse, eliminarse ni cambiar de rol, nombre de usuario o email. Puede actualizar su nombre y apellido.
+- El borrado de usuarios y roles es lógico: se registra `DeletedAt` y las consultas normales excluyen los registros eliminados.
+- Bloquear o eliminar un usuario revoca sus refresh tokens activos.
+- Las respuestas de la API serializan las fechas en UTC con formato ISO 8601 y sufijo `Z`.
+- Los errores conocidos y de validación se devuelven como `ProblemDetails`/`ValidationProblemDetails`. Los errores inesperados se registran y se responden como error interno.
+
+### Archivos y fotos de perfil
+
+- Los archivos se guardan en Cloudinary y sus metadatos en la tabla `UPLOADS`. Se aceptan imágenes, videos y PDF (hasta 100 MB por solicitud y 10 archivos en `/api/uploads/many`). Las etiquetas (`tags`) se envían como lista o separadas por coma; si no se envían, se usa `general`.
+- A las imágenes se les pide a Cloudinary `phash`, colores, rostros y una variante de 400×400 (`eager`).
+- Cada imagen trae dos campos para mostrar una versión borrosa mientras carga la real:
+  - `blurhash`: texto corto (unos 30 caracteres) que la API calcula al subir la imagen (SkiaSharp la reduce a 32 px y la librería `BlurHashSharp` aplica el algoritmo de Wolt) y guarda en la tabla. El front lo decodifica al instante, sin peticiones extra (`react-blurhash`, `angular-blurhash`, `blurhash`...). Si la imagen no se puede procesar (por ejemplo un SVG), queda en `null`.
+  - `placeholderUrl`: URL de Cloudinary de una versión diminuta y desenfocada (`w_40,e_blur:1000,q_auto:low,f_auto`). No se guarda: se arma a partir de `SecureUrl`, así que funciona también con imágenes subidas antes. Sirve con un simple `<img>`.
+  - Para videos y PDF ambos campos son `null`.
+- Los archivos funcionan como una **librería reutilizable** (al estilo de la Media Library de Strapi): primero se sube el archivo a `POST /api/uploads`, que devuelve su `id`, y después cualquier entidad lo referencia mandando solo ese id. **Un mismo archivo puede estar en varias entidades a la vez.**
+- Cada archivo guarda quién lo subió (`UploadedById`).
+- Un archivo está **en uso** si alguna entidad lo referencia. `EfUploadUsage` lo detecta solo, leyendo del modelo de EF Core todas las claves foráneas que apuntan a `UPLOADS` (columnas como `USERS.PHOTO_ID` o tablas intermedias). Un módulo nuevo queda cubierto con solo declarar la relación.
+- `DELETE /api/uploads/{id}` responde `409` si el archivo está en uso: primero hay que quitarlo de las entidades que lo usan.
+- El job `orphan-uploads-cleanup` (cada 15 minutos por defecto) elimina los archivos que **ninguna entidad referencia** y tienen más de 30 minutos (el margen para subir el archivo y luego guardar la entidad). Las corridas no se solapan y un fallo en un archivo no detiene los demás.
+- Reemplazar un archivo en una entidad (por ejemplo, cambiar la foto de perfil) **no borra el anterior**, porque podría usarse en otro lado. Si queda sin uso, lo limpia el job.
+- Cada usuario cambia su propia foto en dos pasos: sube la imagen con `POST /api/uploads` y la asigna con `PUT /api/auth/profile/photo` enviando `{ "id": 5 }` (o junto al resto del perfil en `PATCH /api/auth/profile` como `{ "photo": { "id": 5 } }`). `DELETE /api/auth/profile/photo` la quita: la foto es opcional y queda en `null`, y el archivo sigue en la librería hasta que el job de huérfanos lo limpie. En autoservicio solo puede usar imágenes que subió él mismo. El rol `USER` nace con `uploads.create` para esto; ver o borrar los archivos de todos sigue requiriendo `uploads.read` y `uploads.delete`.
+- Desde la administración, la foto de un usuario se asigna con `{ "photo": { "id": 5 } }` al crear o actualizar el usuario, con cualquier imagen de la librería.
+- Las llamadas a Cloudinary pasan por un circuit breaker con timeout (Polly). Si Cloudinary falla repetidamente, el circuito se abre y la API responde `503` sin esperar hasta que vuelva a probar. Los errores del cliente (por ejemplo, un archivo inválido) no abren el circuito. El estado se consulta en `GET /api/health/circuit-breakers`.
+
+### Usar archivos en un módulo nuevo (productos, expedientes, categorías...)
+
+1. **Relación en la entidad.** Una imagen: `public long? ImageId` + `public Upload? Image`, configurada con `HasOne(x => x.Image).WithMany().HasForeignKey(x => x.ImageId).OnDelete(DeleteBehavior.SetNull)` (`WithMany`, no `WithOne`, para que el archivo se pueda compartir). Varios archivos (galería, adjuntos de un expediente): una entidad intermedia (`ProductImage`, `RecordFile`) con `OnDelete(DeleteBehavior.Cascade)` hacia `Upload`.
+2. **El contrato recibe ids**, no archivos: `IdRequest? Image` o `IReadOnlyList<IdRequest> Files`. El cliente sube primero a `POST /api/uploads` y luego crea o actualiza la entidad con los ids.
+3. **Valida cada archivo con `GetForAttachAsync`** antes de guardar:
+
+   ```csharp
+   product.Image = await uploads.GetForAttachAsync(
+       request.Image.Id,
+       new UploadAttachOptions(ResourceTypes: UploadAttachOptions.Images), // OwnerId: userId en autoservicio
+       ct);
+   product.ImageId = product.Image.Id;
+   db.Products.Add(product);
+   await unitOfWork.SaveChangesAsync(ct);
+   ```
+
+   `GetForAttachAsync` valida que exista, el tipo y (si pasas `OwnerId`) quién lo subió. No reserva el archivo: el mismo puede usarse en otras entidades.
+4. **Al reemplazar o quitar un archivo** no lo borres a mano: si nadie más lo usa, el job lo elimina.
+
+## Paquetes y tecnologías
+
+Las versiones indicadas son las declaradas en los archivos `.csproj` (`*` representa una versión comodín que resuelve NuGet al restaurar). La columna **Biblioteca** identifica el módulo/proyecto en cuyo `.csproj` está declarado cada paquete.
+
+| Paquete NuGet | Versión | Biblioteca (proyecto) | Uso |
+|---|---:|---|---|
+| `Microsoft.AspNetCore.Authentication.JwtBearer` | `10.*` | `Module.Api` | Valida JWT bearer en las solicitudes HTTP. |
+| `Microsoft.AspNetCore.OpenApi` | `10.*` | `Module.Api` | Genera el documento OpenAPI en desarrollo. |
+| `Microsoft.EntityFrameworkCore.Design` | `10.*` | `Module.Api` | Herramientas de diseño y migraciones de EF Core; dependencia privada de desarrollo (`PrivateAssets=all`). |
+| `Scalar.AspNetCore` | `2.18.3` | `Module.Api` | Interfaz interactiva de la documentación OpenAPI en desarrollo (`/scalar-api`). |
+| `FluentValidation` | `11.*` | `Module.Application` | Define reglas de validación para los contratos de entrada. |
+| `FluentValidation.DependencyInjectionExtensions` | `11.*` | `Module.Application` | Registra validadores en la inyección de dependencias. |
+| `Microsoft.EntityFrameworkCore` | `10.*` | `Module.Application` | Tipos y operaciones de consulta usados por los casos de uso. |
+| `Microsoft.Extensions.DependencyInjection.Abstractions` | `10.*` | `Module.Application` | Abstracciones para registrar servicios de aplicación. |
+| `Oracle.EntityFrameworkCore` | `10.*` | `Module.Infrastructure` | Proveedor de EF Core para Oracle; configurado con compatibilidad SQL de Oracle 19. |
+| `EFCore.NamingConventions` | `10.*` | `Module.Infrastructure` | Configura nombres de tablas y columnas en mayúsculas con guiones bajos. |
+| `BCrypt.Net-Next` | `4.0.3` | `Module.Infrastructure` | Genera y verifica hashes de contraseñas. |
+| `System.IdentityModel.Tokens.Jwt` | `8.*` | `Module.Infrastructure` | Crea y serializa tokens JWT. |
+| `CloudinaryDotNet` | `1.29.3` | `Module.Infrastructure` | Sube y elimina archivos en Cloudinary. |
+| `Polly.Core` | `8.7.0` | `Module.Infrastructure` | Circuit breaker y timeout para las llamadas a Cloudinary. |
+| `Cronos` | `0.13.0` | `Module.Infrastructure` | Interpreta la expresión cron del job de limpieza de uploads huérfanos. |
+| `BlurHashSharp` | `1.3.4` | `Module.Infrastructure` | Calcula el BlurHash a partir de los píxeles (la misma librería que usa Jellyfin; licencia MIT). |
+| `SkiaSharp` | `3.119.2` | `Module.Infrastructure` | Decodifica y reduce las imágenes para calcular su BlurHash (licencia MIT). |
+| `SkiaSharp.NativeAssets.Linux.NoDependencies` | `3.119.2` | `Module.Infrastructure` | Binarios nativos de SkiaSharp para Linux/Docker sin dependencias del sistema. |
+
+`Module.Domain` no declara paquetes NuGet. Además de los paquetes listados, `Module.Infrastructure` referencia el framework compartido `Microsoft.AspNetCore.App`; no es una dependencia NuGet del proyecto.
+
+## Configuración
+
+En desarrollo local, `Module.Api\Properties\launchSettings.json` define los perfiles `http` y `https`, ambos en el puerto predeterminado `3500`; selecciona uno desde Visual Studio. La aplicación carga User Secrets automáticamente en `Development`. User Secrets se usa para credenciales y otros valores privados, no para el puerto.
+
+En Docker Compose, el archivo `.env` define las variables del contenedor y Compose las inyecta; la aplicación no lee `.env` directamente. El puerto de Docker está fijado en `3500` en `compose.yaml` y no se configura desde `.env`. En variables de entorno, `__` representa `:`; por ejemplo, `CONNECTIONSTRINGS__DEFAULT` equivale a `ConnectionStrings:Default`.
+
+| Variable | Requerida | Descripción |
+|---|---|---|
+| `CONNECTIONSTRINGS__DEFAULT` | Sí | Connection string de Oracle. |
+| `JWT__ISSUER` | Sí | Emisor que se valida en el JWT. |
+| `JWT__AUDIENCE` | Sí | Audiencia que se valida en el JWT. |
+| `JWT__KEY` | Sí | Clave de firma JWT de al menos 32 caracteres. Debe mantenerse secreta. |
+| `JWT__ACCESSTOKENMINUTES` | No | Duración del token de acceso; por defecto 15 minutos, rango permitido de 1 a 1440. |
+| `JWT__REFRESHTOKENDAYS` | No | Duración del refresh token; por defecto 7 días, rango permitido de 1 a 90. |
+| `SUPERADMIN__EMAIL` | Sí | Email de inicio de sesión de la cuenta super admin. |
+| `SUPERADMIN__PASSWORD` | Sí | Contraseña inicial y fuente de sincronización de la contraseña del super admin. |
+| `SUPERADMIN__USERNAME` | No | Nombre de usuario inicial; por defecto `superadmin`. |
+| `SUPERADMIN__NAME` | No | Nombre inicial; por defecto `Super`. |
+| `SUPERADMIN__SURNAME` | No | Apellido inicial; por defecto `Admin`. |
+| `CORS__ALLOWEDORIGINS__0` | No | Origen permitido para la aplicación cliente. |
+| `DATABASE__MIGRATEONSTARTUP` | No | Permite aplicar migraciones al iniciar fuera de Development si es `true`. |
+| `CLOUDINARY__CLOUDNAME`, `CLOUDINARY__APIKEY`, `CLOUDINARY__APISECRET` | Para subir archivos | Credenciales de Cloudinary. Si faltan, la API arranca igual y los endpoints de archivos responden `503`. |
+| `CLOUDINARY__FOLDER` | No | Carpeta de Cloudinary; por defecto `net-web-api`. |
+| `CIRCUITBREAKER__TIMEOUTMS` | No | Tiempo máximo de cada llamada a Cloudinary; por defecto 8000 ms. |
+| `CIRCUITBREAKER__ERRORTHRESHOLDPERCENTAGE` | No | Porcentaje de fallos que abre el circuito; por defecto 50. |
+| `CIRCUITBREAKER__RESETTIMEOUTMS` | No | Tiempo que el circuito queda abierto antes de volver a probar; por defecto 15000 ms. |
+| `CIRCUITBREAKER__VOLUMETHRESHOLD` | No | Mínimo de llamadas en la ventana para poder abrir el circuito; por defecto 5. |
+| `CIRCUITBREAKER__SAMPLINGDURATIONMS` | No | Ventana de muestreo de fallos; por defecto 10000 ms. |
+| `JOBS__ORPHANUPLOADSCLEANUP__ENABLED` | No | Activa el job de limpieza de uploads huérfanos; por defecto `true`. |
+| `JOBS__ORPHANUPLOADSCLEANUP__CRON` | No | Expresión cron (UTC) del job; por defecto `*/15 * * * *`. |
+| `JOBS__ORPHANUPLOADSCLEANUP__MINAGEMINUTES` | No | Antigüedad mínima para borrar un upload huérfano; por defecto 30 minutos. |
+
+La aplicación valida la configuración JWT y las credenciales del super admin al iniciar. Si faltan el email o la contraseña del super admin, el inicio falla indicando la configuración requerida. No guardes secretos reales en el repositorio; usa User Secrets localmente y variables de entorno o un gestor de secretos en despliegues.
+
+Para vaciar todos los secretos locales del proyecto o verificar los que quedan:
+
+```powershell
+dotnet user-secrets clear --project .\Module.Api
+dotnet user-secrets list --project .\Module.Api
+```
+
+### Configurar User Secrets para desarrollo local
+
+`Module.Api` ya tiene configurado un `UserSecretsId`. Desde la raíz del repositorio, establece los valores de desarrollo. Usa `localhost` en la conexión Oracle porque la API se ejecuta directamente en tu máquina:
+
+```powershell
+dotnet user-secrets set "ConnectionStrings:Default" 'User Id=RBAC-NET;Password=CAMBIA_ESTE_VALOR;Data Source=localhost:1521/ORCLCDB' --project .\Module.Api
+dotnet user-secrets set "Jwt:Issuer" "rbac-api" --project .\Module.Api
+dotnet user-secrets set "Jwt:Audience" "rbac-clients" --project .\Module.Api
+dotnet user-secrets set "Jwt:Key" "REEMPLAZA_POR_UNA_CLAVE_ALEATORIA_DE_AL_MENOS_32_CARACTERES" --project .\Module.Api
+
+dotnet user-secrets set "SuperAdmin:Email" "admin@example.com" --project .\Module.Api
+dotnet user-secrets set "SuperAdmin:Password" "REEMPLAZA_POR_UNA_CONTRASENA_SEGURA" --project .\Module.Api
+dotnet user-secrets set "SuperAdmin:Username" "superadmin" --project .\Module.Api
+dotnet user-secrets set "SuperAdmin:Name" "Super" --project .\Module.Api
+dotnet user-secrets set "SuperAdmin:Surname" "Admin" --project .\Module.Api
+dotnet user-secrets set "Cors:AllowedOrigins:0" "http://localhost:5173" --project .\Module.Api
+```
+
+Reemplaza los valores de ejemplo por los de tu entorno. El host de Oracle es `localhost` cuando ejecutas la API directamente en tu máquina; en Docker se usa el nombre del contenedor Oracle (`some-oracle`). El puerto no se configura en User Secrets: los perfiles locales están definidos en `launchSettings.json` (`http` en `3500`, `https` en `3600` y `3500`). Cambia allí el `applicationUrl` si necesitas otro puerto local.
+
+Para CORS, agrega **un comando por cada dominio/origen**, usando índices consecutivos (`:0`, `:1`, `:2`, etc.). Incluye `https://` (o `http://` en desarrollo local) y el puerto si lo hay. User Secrets se almacena fuera del repositorio y se carga en el entorno `Development`. No publiques credenciales ni claves reales en el README u otros archivos versionados.
+
+### CORS
+
+Los orígenes permitidos se configuran mediante User Secrets en desarrollo local con la clave `Cors:AllowedOrigins`. Puedes autorizar **más de un dominio** añadiendo una entrada por índice:
+
+```powershell
+dotnet user-secrets set "Cors:AllowedOrigins:0" "https://app.example.com" --project .\Module.Api
+dotnet user-secrets set "Cors:AllowedOrigins:1" "https://admin.example.com" --project .\Module.Api
+```
+
+Para permitir un tercer dominio, agrega `Cors:AllowedOrigins:2` y continúa con índices consecutivos. Usa el origen exacto, incluyendo esquema y puerto cuando aplique. Para producción, configura la misma lista en el gestor de configuración/secretos del entorno desplegado. No se habilitan credenciales de navegador ni se permite cualquier origen.
+
+## Inicializar la solución y ejecutar el backend
+
+Requisitos: SDK de .NET 10, una instancia de Oracle accesible y la configuración local completada (por ejemplo, mediante User Secrets). Ejecuta los comandos desde la raíz del repositorio. La solución `Module.slnx` y sus proyectos ya están incluidos; no necesitas crear una solución nueva.
+
+Restaura las dependencias y compila todos los proyectos:
+
+```powershell
+dotnet restore .\Module.slnx
+dotnet build .\Module.slnx
+```
+
+### Base de datos y migraciones
+
+En `Development` no tienes que correr ningún comando de base de datos: al arrancar, la API aplica sola las migraciones pendientes y siembra los permisos, los roles `SUPER_ADMIN`, `ADMIN` y `USER` y la cuenta super admin. Basta con que Oracle esté disponible y la cadena de conexión configurada.
+
+El único momento en que necesitas un comando es **cuando cambias el modelo** (agregas una entidad, una propiedad o una relación). Ahí generas la migración con `dotnet-ef` y, en el siguiente arranque, la API la aplica:
+
+```powershell
+dotnet tool install --global dotnet-ef   # una sola vez
+dotnet ef migrations add NombreDelCambio --project .\Module.Infrastructure --startup-project .\Module.Api --output-dir Persistence\Migrations
+```
+
+Revisa la migración generada antes de aplicarla a una base con datos. Fuera de `Development` las migraciones no se aplican solas: configura `DATABASE__MIGRATEONSTARTUP=true` o ejecuta `dotnet ef database update` en el despliegue.
+
+### Arrancar el backend
+
+Con Oracle disponible y la configuración lista, inicia la API desde Visual Studio con el perfil `http` o `https`, o desde la terminal:
+
+```powershell
+dotnet run --project .\Module.Api --launch-profile https
+```
+
+La API queda en `https://localhost:3600` y `http://localhost:3500`, y abre la documentación en el navegador. Con el perfil **IIS Express** la URL HTTPS es `https://localhost:44360`, porque IIS Express solo tiene certificado de desarrollo en los puertos 44300–44399. Para detenerla, presiona `Ctrl+C`.
+
+## Cuenta super admin
+
+Al iniciar, el seeder garantiza que exista el rol `SUPER_ADMIN` y que tenga todos los permisos del catálogo. Busca al usuario por el email configurado en `SUPERADMIN__EMAIL`. Si no existe, crea la cuenta; si existe, la reasigna al rol super admin, la desbloquea y sincroniza la contraseña con `SUPERADMIN__PASSWORD`. Si cambia la contraseña, revoca sus refresh tokens activos. Un conflicto de nombre de usuario al crear la cuenta impide el inicio y debe resolverse cambiando `SUPERADMIN__USERNAME` o liberando ese nombre.
+
+## Documentación de la API
+
+En `Development`, la referencia interactiva de la API (Scalar) con todos los endpoints, esquemas, permisos y pruebas en vivo está en:
+
+- **http://localhost:3500/scalar-api** (o `https://localhost:3600/scalar-api`)
+- Documento OpenAPI: `http://localhost:3500/openapi/v1.json`
+
+La raíz (`http://localhost:3500/`) redirige a `/scalar-api`, así que llegas a la documentación sin importar cómo arranques la API (Visual Studio, `dotnet run`, `dotnet watch` o Docker con `ASPNETCORE_ENVIRONMENT=Development`). Todas las rutas de la API usan el prefijo `/api`. Fuera de `Development` la documentación no se expone. `Module.Api/Module.Api.http` tiene solicitudes de ejemplo listas para ejecutar desde Visual Studio o VS Code.
+
+## Docker
+
+La API usa un Dockerfile multi-stage: compila con el SDK oficial de .NET 10 y publica solo los artefactos necesarios en la imagen oficial de ASP.NET Core. El contenedor final corre como usuario no root. Docker Compose construye e inicia la API; Oracle sigue siendo el servicio independiente definido en [su Compose](https://github.com/Loza64/docker-containers/blob/main/database/oracle/docker-compose.yaml).
+
+### Iniciar la API junto a Oracle
+
+Primero inicia Oracle y asegúrate de que el contenedor esté conectado a la red Docker `oracle_network`. La API ejecutada directamente en tu máquina usa User Secrets y el host `localhost`; la API en Compose debe usar el nombre del contenedor Oracle (`some-oracle`) porque `localhost` dentro de la API apunta al propio contenedor.
+
+Compose lee todas las variables de la aplicación desde un solo archivo `.env` en la raíz del proyecto. Para generar una plantilla, copia `.env.example` como `.env` y edita los valores:
+
+```powershell
+Copy-Item .env.example .env
+notepad .env
+```
+
+El archivo `.env` debe incluir `ASPNETCORE_ENVIRONMENT=Production`, la conexión Oracle, JWT, credenciales del super admin y los orígenes CORS. Compose publica el puerto `3500` y configura la API para escuchar en ese mismo puerto; no hace falta definir el puerto en `.env`. La cadena de conexión dentro de Docker debe usar el hostname `some-oracle`, el puerto `1521` y el servicio `ORCLCDB`; `localhost` apuntaría al contenedor de la API, no a Oracle. Oracle debe estar conectado a la red externa `oracle_network`.
+
+No subas `.env` al repositorio: `.gitignore` ya lo excluye. Copia el archivo al servidor de forma segura o créalo allí y limita su acceso. En una plataforma con gestor de secretos, protégelo o inyecta el archivo en el servidor en lugar de versionarlo.
+
+```powershell
+docker compose config -q
+docker compose up --build -d
+docker compose logs -f app
+```
+
+La imagen escucha en el puerto `3500` (`ASPNETCORE_HTTP_PORTS`) y Compose lo publica. En local, Visual Studio ofrece los perfiles `http` (`3500`), `https` (`3600` y `3500`) e IIS Express (`3500` y `44360`); HTTPS requiere confiar el certificado local con `dotnet dev-certs https --trust`. Usa solo uno de los perfiles a la vez. La documentación (`/scalar-api`) solo se expone en `Development`; el contenedor usa `Production`.
+
+Para detener la API sin eliminar la red externa ni el contenedor de Oracle:
+
+```powershell
+docker compose down
+```
+
+### Solución de problemas: `ORA-12154` al ejecutar en local
+
+Si la API funciona en Docker pero con `dotnet run` falla con `ORA-12154`, revisa que el User Secret `ConnectionStrings:Default` use `localhost` (el host del contenedor Oracle solo se resuelve dentro de la red Docker).
+
+## Producción
+
+- Usa una clave JWT fuerte y única y credenciales del super admin fuera de los archivos versionados.
+- Configura HTTPS, una instancia de Oracle administrada y políticas de copia de seguridad y acceso adecuadas.
+- Revisa las migraciones antes de aplicarlas; fuera de Development el inicio no migra automáticamente salvo que `DATABASE__MIGRATEONSTARTUP=true`.
+- La limitación de autenticación es por IP, por proceso y de ventana fija; no sustituye una política de rate limiting distribuida cuando se ejecutan varias instancias. Si la API corre detrás de un proxy o balanceador, configura `ForwardedHeaders` con los proxies de confianza para que se use la IP real del cliente.
+
+Configura las variables en el entorno de ejecución de la aplicación o en el gestor de secretos de la plataforma (por ejemplo, Azure App Service: **Configuración → Variables de entorno**; Docker/Kubernetes: configuración de entorno y Secrets del despliegue). Usa los nombres de .NET con `__` como separador y no guardes valores reales en el repositorio:
+
+```text
+ASPNETCORE_ENVIRONMENT=Production
+CONNECTIONSTRINGS__DEFAULT=<connection string de Oracle>
+JWT__ISSUER=<emisor del token>
+JWT__AUDIENCE=<audiencia del token>
+JWT__KEY=<clave aleatoria y secreta de al menos 32 caracteres>
+SUPERADMIN__EMAIL=<correo del super admin>
+SUPERADMIN__PASSWORD=<contraseña segura del super admin>
+CORS__ALLOWEDORIGINS__0=https://app.example.com
+CORS__ALLOWEDORIGINS__1=https://admin.example.com
+```
+
+Para CORS configura **una variable por dominio/origen** y usa índices consecutivos: `CORS__ALLOWEDORIGINS__0`, `CORS__ALLOWEDORIGINS__1`, `CORS__ALLOWEDORIGINS__2`, etc. Así puedes permitir varios dominios. Indica el origen exacto con esquema (`https://`) y puerto si aplica; no uses `*`. Después de guardar o cambiar las variables, reinicia la aplicación. La documentación (`/scalar-api`) solo se expone en `Development`, así que no está disponible en producción.
