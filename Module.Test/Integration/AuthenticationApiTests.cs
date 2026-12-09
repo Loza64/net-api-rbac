@@ -87,10 +87,10 @@ public class AuthenticationApiTests : ModuleApiTestBase
         Assert.Equal((int)HttpStatusCode.BadRequest, responseBody.GetProperty("status").GetInt32());
         var validationMessages = responseBody.GetProperty("message");
         Assert.Equal(JsonValueKind.Object, validationMessages.ValueKind);
-        var passwordMessages = validationMessages.GetProperty("Password");
+        var passwordMessages = validationMessages.GetProperty("password");
         Assert.Equal(JsonValueKind.Array, passwordMessages.ValueKind);
         Assert.True(passwordMessages.GetArrayLength() > 1);
-        Assert.Equal(JsonValueKind.String, validationMessages.GetProperty("Name").ValueKind);
+        Assert.Equal(JsonValueKind.String, validationMessages.GetProperty("name").ValueKind);
         Assert.Equal(HttpStatusCode.Unauthorized, protectedRequest.StatusCode);
     }
 
