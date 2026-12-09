@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Module.Api.Authorization;
 using Module.Application.Common;
 using Module.Application.Contracts.Common;
@@ -14,7 +15,7 @@ public class UploadsController(IUploadService uploads) : ControllerBase
 {
     private const long MaxRequestBytes = 100L * 1024 * 1024;
 
-    [HttpPost, HasPermission(PermissionNames.UploadsCreate)]
+    [HttpPost, HasPermission(PermissionNames.UploadsCreate), EnableRateLimiting("uploads")]
     [Consumes("multipart/form-data")]
     [RequestSizeLimit(MaxRequestBytes), RequestFormLimits(MultipartBodyLengthLimit = MaxRequestBytes)]
     public async Task<ActionResult<UploadResponse>> Upload(
@@ -28,7 +29,7 @@ public class UploadsController(IUploadService uploads) : ControllerBase
         return CreatedAtAction(nameof(Get), new { id = created.Id }, created);
     }
 
-    [HttpPost("many"), HasPermission(PermissionNames.UploadsCreate)]
+    [HttpPost("many"), HasPermission(PermissionNames.UploadsCreate), EnableRateLimiting("uploads")]
     [Consumes("multipart/form-data")]
     [RequestSizeLimit(MaxRequestBytes), RequestFormLimits(MultipartBodyLengthLimit = MaxRequestBytes)]
     public async Task<ActionResult<IReadOnlyList<UploadResponse>>> UploadMany(

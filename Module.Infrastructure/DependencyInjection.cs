@@ -57,12 +57,13 @@ public static class DependencyInjection
         services.AddSingleton(provider =>
         {
             var registry = ActivatorUtilities.CreateInstance<CircuitBreakerRegistry>(provider);
-            registry.Get(CloudinaryMediaStorage.UploadBreaker);
+            var breakerSettings = provider.GetRequiredService<Microsoft.Extensions.Options.IOptions<CircuitBreakerSettings>>().Value;
+            registry.Get(CloudinaryMediaStorage.UploadBreaker, breakerSettings.UploadTimeoutMs);
             registry.Get(CloudinaryMediaStorage.DestroyBreaker);
             return registry;
         });
         services.AddSingleton<IMediaStorage, CloudinaryMediaStorage>();
-        services.AddSingleton<IImagePlaceholderGenerator, SkiaImagePlaceholderGenerator>();
+        services.AddSingleton<IImagePlaceholderGenerator>(new SkiaImagePlaceholderGenerator());
         services.TryAddSingleton(TimeProvider.System);
         services.AddHostedService<OrphanUploadsCleanupJob>();
         services.AddHostedService<RefreshTokensCleanupJob>();

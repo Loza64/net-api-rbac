@@ -19,6 +19,21 @@ public class UploadRulesTests
     }
 
     [Theory]
+    [Trait("Category", "security")]
+    [InlineData("application/pdf", "%PDF-1.7 contenido", true)]
+    [InlineData("application/pdf", "<html><script></script></html>", false)]
+    [InlineData("application/pdf", "%PD", false)]
+    [InlineData("image/png", "cualquier cosa", true)]
+    public void HasValidSignature_checks_pdf_magic_bytes_and_restores_the_position(
+        string contentType, string content, bool expected)
+    {
+        using var stream = new MemoryStream(System.Text.Encoding.ASCII.GetBytes(content)) { Position = 2 };
+
+        Assert.Equal(expected, UploadRules.HasValidSignature(contentType, stream));
+        Assert.Equal(2, stream.Position);
+    }
+
+    [Theory]
     [Trait("Category", "positive")]
     [InlineData("image/png", true)]
     [InlineData("video/mp4", true)]

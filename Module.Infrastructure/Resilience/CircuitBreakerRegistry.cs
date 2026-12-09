@@ -8,8 +8,10 @@ public sealed class CircuitBreakerRegistry(IOptions<CircuitBreakerSettings> opti
 {
     private readonly ConcurrentDictionary<string, ResilientCircuit> _breakers = new();
 
-    public ResilientCircuit Get(string name) =>
-        _breakers.GetOrAdd(name, n => new ResilientCircuit(n, options.Value, loggerFactory.CreateLogger<ResilientCircuit>()));
+    public ResilientCircuit Get(string name, int? timeoutMs = null) =>
+        _breakers.GetOrAdd(name, n => new ResilientCircuit(
+            n, options.Value, TimeSpan.FromMilliseconds(timeoutMs ?? options.Value.TimeoutMs),
+            loggerFactory.CreateLogger<ResilientCircuit>()));
 
     public IReadOnlyList<CircuitBreakerSnapshot> GetStatus() =>
         _breakers.Values.OrderBy(b => b.Name).Select(b => b.GetSnapshot()).ToList();

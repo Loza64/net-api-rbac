@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Storage;
 using Module.Application.Abstractions;
 using Module.Domain.Entities;
@@ -33,6 +34,28 @@ public sealed class EfUploadUsage(AppDbContext db) : IUploadUsage
         }
 
         return inUse;
+    }
+
+    public async Task<IReadOnlyList<long>> FindOrphanIdsAsync(DateTime olderThanUtc, CancellationToken ct)
+    {
+        var sql = db.GetService<ISqlGenerationHelper>();
+        var uploadType = db.Model.FindEntityType(typeof(Upload))
+                         ?? throw new InvalidOperationException("Upload no está en el modelo.");
+        var storeObject = StoreObjectIdentifier.Table(uploadType.GetTableName()!, uploadType.GetSchema());
+        var idColumn = sql.DelimitIdentifier(uploadType.FindProperty(nameof(Upload.Id))!.GetColumnName(storeObject)!);
+        var createdColumn = sql.DelimitIdentifier(uploadType.FindProperty(nameof(Upload.CreatedAt))!.GetColumnName(storeObject)!);
+        var uploadsTable = sql.DelimitIdentifier(storeObject.Name, storeObject.Schema);
+
+        var notReferenced = GetReferences(sql).Select(reference =>
+            " AND NOT EXISTS (SELECT 1 FROM " + reference.Table + " r WHERE r." + reference.Column + " = u." + idColumn + ")");
+
+        var query = "SELECT u." + idColumn + " AS " + sql.DelimitIdentifier("Value")
+                    + " FROM " + uploadsTable + " u"
+                    + " WHERE u." + createdColumn + " < {0}"
+                    + string.Concat(notReferenced)
+                    + " ORDER BY u." + idColumn;
+
+        return await db.Database.SqlQueryRaw<long>(query, olderThanUtc).ToListAsync(ct);
     }
 
     private IEnumerable<(string Table, string Column)> GetReferences(ISqlGenerationHelper sql)

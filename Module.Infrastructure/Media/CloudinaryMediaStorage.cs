@@ -21,7 +21,10 @@ public sealed class CloudinaryMediaStorage : IMediaStorage
     private readonly ResilientCircuit _uploadCircuit;
     private readonly ResilientCircuit _destroyCircuit;
 
-    public CloudinaryMediaStorage(IOptions<CloudinarySettings> options, CircuitBreakerRegistry breakers)
+    public CloudinaryMediaStorage(
+        IOptions<CloudinarySettings> options,
+        IOptions<CircuitBreakerSettings> breakerOptions,
+        CircuitBreakerRegistry breakers)
     {
         _settings = options.Value;
         if (_settings.IsConfigured)
@@ -30,7 +33,7 @@ public sealed class CloudinaryMediaStorage : IMediaStorage
             _cloudinary.Api.Secure = true;
         }
 
-        _uploadCircuit = breakers.Get(UploadBreaker);
+        _uploadCircuit = breakers.Get(UploadBreaker, breakerOptions.Value.UploadTimeoutMs);
         _destroyCircuit = breakers.Get(DestroyBreaker);
     }
 

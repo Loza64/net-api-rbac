@@ -4,8 +4,11 @@ using SkiaSharp;
 
 namespace Module.Infrastructure.Media;
 
-public sealed class SkiaImagePlaceholderGenerator : IImagePlaceholderGenerator
+public sealed class SkiaImagePlaceholderGenerator(long maxDecodePixels = SkiaImagePlaceholderGenerator.DefaultMaxDecodePixels)
+    : IImagePlaceholderGenerator
 {
+    public const long DefaultMaxDecodePixels = 25_000_000;
+
     private const int SampleSize = 32;
     private const int ComponentsX = 4;
     private const int ComponentsY = 3;
@@ -14,17 +17,29 @@ public sealed class SkiaImagePlaceholderGenerator : IImagePlaceholderGenerator
     {
         try
         {
-            using var original = SKBitmap.Decode(ReadAll(image));
-            if (original is null || original.Width == 0 || original.Height == 0) return null;
+            using var data = SKData.CreateCopy(ReadAll(image));
+            using var codec = SKCodec.Create(data);
+            if (codec is null) return null;
 
-            var scale = Math.Min(1.0, (double)SampleSize / Math.Max(original.Width, original.Height));
-            var info = new SKImageInfo(
-                Math.Max(1, (int)Math.Round(original.Width * scale)),
-                Math.Max(1, (int)Math.Round(original.Height * scale)),
+            var (width, height) = (codec.Info.Width, codec.Info.Height);
+            if (width <= 0 || height <= 0 || (long)width * height > maxDecodePixels) return null;
+
+            var scale = (float)Math.Min(1.0, (double)SampleSize / Math.Max(width, height));
+            var decodedSize = codec.GetScaledDimensions(scale);
+            var decodedInfo = new SKImageInfo(decodedSize.Width, decodedSize.Height, SKColorType.Rgba8888, SKAlphaType.Unpremul);
+
+            using var decoded = new SKBitmap(decodedInfo);
+            var result = codec.GetPixels(decodedInfo, decoded.GetPixels());
+            if (result is not (SKCodecResult.Success or SKCodecResult.IncompleteInput)) return null;
+
+            var sampleScale = Math.Min(1.0, (double)SampleSize / Math.Max(decoded.Width, decoded.Height));
+            var sampleInfo = new SKImageInfo(
+                Math.Max(1, (int)Math.Round(decoded.Width * sampleScale)),
+                Math.Max(1, (int)Math.Round(decoded.Height * sampleScale)),
                 SKColorType.Rgba8888,
                 SKAlphaType.Unpremul);
 
-            using var sample = original.Resize(info, new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear));
+            using var sample = decoded.Resize(sampleInfo, new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear));
             if (sample is null) return null;
 
             return CoreBlurHashEncoder.Encode(

@@ -24,7 +24,7 @@ public sealed class ResilientCircuit
 
     public string Name { get; }
 
-    public ResilientCircuit(string name, CircuitBreakerSettings settings, ILogger logger)
+    public ResilientCircuit(string name, CircuitBreakerSettings settings, TimeSpan timeout, ILogger logger)
     {
         Name = name;
         _logger = logger;
@@ -56,7 +56,7 @@ public sealed class ResilientCircuit
             })
             .AddTimeout(new TimeoutStrategyOptions
             {
-                Timeout = TimeSpan.FromMilliseconds(settings.TimeoutMs),
+                Timeout = timeout,
                 OnTimeout = args =>
                 {
                     _logger.LogWarning("[{Breaker}] la llamada superó el timeout ({Timeout})", Name, args.Timeout);

@@ -74,12 +74,15 @@ public class UploadService(
             throw AppException.Conflict(
                 "El archivo está en uso. Quítalo de las entidades que lo usan antes de eliminarlo.");
 
-        await storage.DeleteAsync(upload.PublicId, upload.ResourceType, ct);
+        var response = upload.ToResponse();
+        await unitOfWork.ExecuteInTransactionAsync(async transactionCt =>
+        {
+            db.Uploads.Remove(upload);
+            await unitOfWork.SaveChangesAsync(transactionCt);
+            await storage.DeleteAsync(upload.PublicId, upload.ResourceType, transactionCt);
+        }, ct);
 
-        db.Uploads.Remove(upload);
-        await unitOfWork.SaveChangesAsync(ct);
-
-        return upload.ToResponse();
+        return response;
     }
 
     public async Task<Upload> GetForAttachAsync(long id, UploadAttachOptions options, CancellationToken ct)
@@ -96,18 +99,8 @@ public class UploadService(
         return upload;
     }
 
-    public async Task<IReadOnlyList<long>> FindOrphanIdsAsync(DateTime olderThanUtc, CancellationToken ct)
-    {
-        var candidates = await db.Uploads.AsNoTracking()
-            .Where(u => u.CreatedAt < olderThanUtc)
-            .OrderBy(u => u.Id)
-            .Select(u => u.Id)
-            .ToListAsync(ct);
-        if (candidates.Count == 0) return [];
-
-        var inUse = await usage.FindInUseAsync(candidates, ct);
-        return candidates.Where(id => !inUse.Contains(id)).ToList();
-    }
+    public Task<IReadOnlyList<long>> FindOrphanIdsAsync(DateTime olderThanUtc, CancellationToken ct) =>
+        usage.FindOrphanIdsAsync(olderThanUtc, ct);
 
     private async Task<Upload> StoreAsync(
         FileUpload file, IReadOnlyList<string> tags, long? uploadedById, CancellationToken ct)
@@ -173,6 +166,10 @@ public class UploadService(
         if (invalid is not null)
             throw AppException.BadRequest(
                 $"Tipo de archivo no permitido: {invalid.FileName}. Solo se aceptan imágenes, videos y PDF.");
+
+        var spoofed = files.FirstOrDefault(f => !UploadRules.HasValidSignature(f.ContentType, f.Content));
+        if (spoofed is not null)
+            throw AppException.BadRequest($"El contenido de {spoofed.FileName} no corresponde a su tipo de archivo.");
     }
 
     private static AppException NotFound(long id) => AppException.NotFound($"No existe el archivo con id {id}.");

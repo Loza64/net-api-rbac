@@ -66,12 +66,38 @@ public class BlurhashTests
         Assert.Null(generator.ComputeBlurhash(new MemoryStream("no es una imagen"u8.ToArray())));
     }
 
-    private static MemoryStream PngStream(int width, int height)
+    [Fact]
+    [Trait("Category", "negative")]
+    [Trait("Category", "security")]
+    public void Generator_skips_images_whose_declared_size_exceeds_the_decode_limit()
+    {
+        var generator = new SkiaImagePlaceholderGenerator(maxDecodePixels: 100 * 100);
+
+        Assert.Null(generator.ComputeBlurhash(PngStream(101, 100)));
+        Assert.NotNull(generator.ComputeBlurhash(PngStream(100, 100)));
+    }
+
+    [Fact]
+    [Trait("Category", "positive")]
+    public void Generator_downscales_large_jpegs_while_decoding()
+    {
+        var generator = new SkiaImagePlaceholderGenerator();
+
+        var hash = generator.ComputeBlurhash(EncodedStream(2000, 1500, SKEncodedImageFormat.Jpeg));
+
+        Assert.NotNull(hash);
+        Assert.Equal(28, hash.Length);
+    }
+
+    private static MemoryStream PngStream(int width, int height) =>
+        EncodedStream(width, height, SKEncodedImageFormat.Png);
+
+    private static MemoryStream EncodedStream(int width, int height, SKEncodedImageFormat format)
     {
         using var bitmap = new SKBitmap(width, height);
         bitmap.Erase(new SKColor(30, 120, 200));
         using var image = SKImage.FromBitmap(bitmap);
-        using var data = image.Encode(SKEncodedImageFormat.Png, 100);
+        using var data = image.Encode(format, 100);
         return new MemoryStream(data.ToArray());
     }
 }

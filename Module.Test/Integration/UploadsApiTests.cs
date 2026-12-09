@@ -171,6 +171,56 @@ public class UploadsApiTests : ModuleApiTestBase
         Assert.Equal(new[] { temporary.Id }, orphanIds);
     }
 
+    [Fact]
+    [Trait("Category", "negative")]
+    [Trait("Category", "security")]
+    public async Task Upload_rejects_a_file_that_claims_to_be_a_pdf_but_is_not()
+    {
+        await LoginAsSuperAdminAsync();
+        var fake = new ByteArrayContent("<html><script>alert(1)</script></html>"u8.ToArray());
+        fake.Headers.ContentType = new MediaTypeHeaderValue("application/pdf");
+        using var form = new MultipartFormDataContent { { fake, "file", "factura.pdf" } };
+
+        var response = await Client.PostAsync("/api/uploads", form);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Empty(Factory.MediaStorage.DeletedPublicIds);
+    }
+
+    [Fact]
+    [Trait("Category", "negative")]
+    [Trait("Category", "security")]
+    public async Task Uploads_are_rate_limited_per_user()
+    {
+        await LoginAsSuperAdminAsync();
+        var statuses = new List<HttpStatusCode>();
+
+        for (var i = 0; i < 21; i++)
+        {
+            using var form = new MultipartFormDataContent { { ImageContent(), "file", $"{i}.png" } };
+            using var response = await Client.PostAsync("/api/uploads", form);
+            statuses.Add(response.StatusCode);
+        }
+
+        Assert.All(statuses.Take(20), status => Assert.Equal(HttpStatusCode.Created, status));
+        Assert.Equal(HttpStatusCode.TooManyRequests, statuses[20]);
+    }
+
+    [Fact]
+    [Trait("Category", "positive")]
+    public async Task Deleting_an_upload_removes_the_row_and_the_stored_file()
+    {
+        await LoginAsSuperAdminAsync();
+        var upload = await UploadImageAsync("delete-me.png");
+
+        var delete = await Client.DeleteAsync($"/api/uploads/{upload.Id}");
+        var get = await Client.GetAsync($"/api/uploads/{upload.Id}");
+
+        Assert.Equal(HttpStatusCode.OK, delete.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, get.StatusCode);
+        Assert.Single(Factory.MediaStorage.DeletedPublicIds);
+    }
+
     private static CreateUserRequest NewUser(long roleId, long photoId) => new(
         $"u-{Guid.NewGuid():N}"[..14], $"{Guid.NewGuid():N}@example.com", "StrongPassword123",
         "Test", "User", new IdRequest(roleId), new IdRequest(photoId));

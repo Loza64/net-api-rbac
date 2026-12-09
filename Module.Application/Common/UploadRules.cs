@@ -15,6 +15,28 @@ public static class UploadRules
         "application/pdf",
     };
 
+    private static readonly byte[] PdfSignature = "%PDF-"u8.ToArray();
+
+    public static bool HasValidSignature(string contentType, Stream content)
+    {
+        if (!string.Equals(contentType, "application/pdf", StringComparison.OrdinalIgnoreCase))
+            return true;
+        if (!content.CanSeek) return false;
+
+        var original = content.Position;
+        try
+        {
+            content.Position = 0;
+            Span<byte> header = stackalloc byte[PdfSignature.Length];
+            return content.ReadAtLeast(header, header.Length, throwOnEndOfStream: false) == header.Length
+                   && header.SequenceEqual(PdfSignature);
+        }
+        finally
+        {
+            content.Position = original;
+        }
+    }
+
     private const string PlaceholderTransformation = "w_40,e_blur:1000,q_auto:low,f_auto";
 
     public static string? BuildPlaceholderUrl(string? secureUrl, string? resourceType)
