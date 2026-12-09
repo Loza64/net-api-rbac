@@ -49,6 +49,10 @@ public static class DependencyInjection
             .Bind(configuration.GetSection(OrphanUploadsCleanupSettings.SectionName))
             .ValidateDataAnnotations()
             .ValidateOnStart();
+        services.AddOptions<RefreshTokensCleanupSettings>()
+            .Bind(configuration.GetSection(RefreshTokensCleanupSettings.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
 
         services.AddSingleton(provider =>
         {
@@ -61,6 +65,7 @@ public static class DependencyInjection
         services.AddSingleton<IImagePlaceholderGenerator, SkiaImagePlaceholderGenerator>();
         services.TryAddSingleton(TimeProvider.System);
         services.AddHostedService<OrphanUploadsCleanupJob>();
+        services.AddHostedService<RefreshTokensCleanupJob>();
 
         return services;
     }

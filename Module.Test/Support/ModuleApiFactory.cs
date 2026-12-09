@@ -52,7 +52,8 @@ public sealed class ModuleApiFactory : WebApplicationFactory<Program>
                 ["SuperAdmin:Password"] = "TestAdmin123!",
                 ["SuperAdmin:Name"] = "Test",
                 ["SuperAdmin:Surname"] = "Admin",
-                ["Jobs:OrphanUploadsCleanup:Enabled"] = "false"
+                ["Jobs:OrphanUploadsCleanup:Enabled"] = "false",
+                ["Jobs:RefreshTokensCleanup:Enabled"] = "false"
             }));
 
         builder.ConfigureServices(services =>

@@ -246,6 +246,10 @@ En Docker Compose, el archivo `.env` define las variables del contenedor y Compo
 | `JOBS__ORPHANUPLOADSCLEANUP__ENABLED` | No | Activa el job de limpieza de uploads huérfanos; por defecto `true`. |
 | `JOBS__ORPHANUPLOADSCLEANUP__CRON` | No | Expresión cron (UTC) del job; por defecto `*/15 * * * *`. |
 | `JOBS__ORPHANUPLOADSCLEANUP__MINAGEMINUTES` | No | Antigüedad mínima para borrar un upload huérfano; por defecto 30 minutos. |
+| `JOBS__REFRESHTOKENSCLEANUP__ENABLED` | No | Activa el job que borra refresh tokens de sesiones ya terminadas; por defecto `true`. |
+| `JOBS__REFRESHTOKENSCLEANUP__CRON` | No | Expresión cron (UTC) del job; por defecto `17 3 * * *` (una vez al día). |
+| `FORWARDEDHEADERS__KNOWNNETWORKS__0` | Detrás de un proxy | Red de confianza en notación CIDR (por ejemplo `172.16.0.0/12` para redes Docker) cuyo `X-Forwarded-For` se acepta como IP real del cliente. |
+| `FORWARDEDHEADERS__KNOWNPROXIES__0` | No | IP concreta de un proxy de confianza, como alternativa a la red. |
 
 La aplicación valida la configuración JWT y las credenciales del super admin al iniciar. Si faltan el email o la contraseña del super admin, el inicio falla indicando la configuración requerida. No guardes secretos reales en el repositorio; usa User Secrets localmente y variables de entorno o un gestor de secretos en despliegues.
 
@@ -378,7 +382,7 @@ Si la API funciona en Docker pero con `dotnet run` falla con `ORA-12154`, revisa
 - Usa una clave JWT fuerte y única y credenciales del super admin fuera de los archivos versionados.
 - Configura HTTPS, una instancia de Oracle administrada y políticas de copia de seguridad y acceso adecuadas.
 - Revisa las migraciones antes de aplicarlas; fuera de Development el inicio no migra automáticamente salvo que `DATABASE__MIGRATEONSTARTUP=true`.
-- La limitación de autenticación es por IP, por proceso y de ventana fija; no sustituye una política de rate limiting distribuida cuando se ejecutan varias instancias. Si la API corre detrás de un proxy o balanceador, configura `ForwardedHeaders` con los proxies de confianza para que se use la IP real del cliente.
+- La limitación de autenticación es por IP, por proceso y de ventana fija; no sustituye una política de rate limiting distribuida cuando se ejecutan varias instancias. Si la API corre detrás de un proxy o balanceador, configura `FORWARDEDHEADERS__KNOWNNETWORKS__0` (o `FORWARDEDHEADERS__KNOWNPROXIES__0`) con la red o IP del proxy; si no, todos los clientes comparten la IP del proxy y el límite de 10 peticiones por minuto se vuelve global. Nunca confíes en redes por las que llegue tráfico directo de internet, porque `X-Forwarded-For` se puede falsificar.
 
 Configura las variables en el entorno de ejecución de la aplicación o en el gestor de secretos de la plataforma (por ejemplo, Azure App Service: **Configuración → Variables de entorno**; Docker/Kubernetes: configuración de entorno y Secrets del despliegue). Usa los nombres de .NET con `__` como separador y no guardes valores reales en el repositorio:
 
