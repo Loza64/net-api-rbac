@@ -3,14 +3,27 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: net-web-api
+    container_name: net-api-rbac
     restart: unless-stopped
     env_file:
       - .env
     environment:
       ASPNETCORE_HTTP_PORTS: 3500
+    expose:
+      - "3500"
+    networks:
+      - oracle_network
+
+  nginx:
+    image: nginx:stable-alpine
+    container_name: net-api-rbac-nginx
+    restart: unless-stopped
+    depends_on:
+      - app
     ports:
-      - "3500:3500"
+      - "3500:80"
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
     networks:
       - oracle_network
 

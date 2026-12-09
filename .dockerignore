@@ -4,5 +4,6 @@
 **/bin/
 **/obj/
 *.user
+nginx/
 .env
 .env.*

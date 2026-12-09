@@ -358,7 +358,7 @@ Copy-Item .env.example .env
 notepad .env
 ```
 
-El archivo `.env` debe incluir `ASPNETCORE_ENVIRONMENT=Production`, la conexión Oracle, JWT, credenciales del super admin y los orígenes CORS. Compose publica el puerto `3500` y configura la API para escuchar en ese mismo puerto; no hace falta definir el puerto en `.env`. La cadena de conexión dentro de Docker debe usar el hostname `some-oracle`, el puerto `1521` y el servicio `ORCLCDB`; `localhost` apuntaría al contenedor de la API, no a Oracle. Oracle debe estar conectado a la red externa `oracle_network`.
+El archivo `.env` debe incluir `ASPNETCORE_ENVIRONMENT=Production`, la conexión Oracle, JWT, credenciales del super admin y los orígenes CORS. Compose publica el puerto `3500` a través de nginx y configura la API para escuchar en ese mismo puerto dentro de la red Docker; no hace falta definir el puerto en `.env`. La cadena de conexión dentro de Docker debe usar el hostname `some-oracle`, el puerto `1521` y el servicio `ORCLCDB`; `localhost` apuntaría al contenedor de la API, no a Oracle. Oracle debe estar conectado a la red externa `oracle_network`.
 
 No subas `.env` al repositorio: `.gitignore` ya lo excluye. Copia el archivo al servidor de forma segura o créalo allí y limita su acceso. En una plataforma con gestor de secretos, protégelo o inyecta el archivo en el servidor en lugar de versionarlo.
 
@@ -368,12 +368,43 @@ docker compose up --build -d
 docker compose logs -f app
 ```
 
-La imagen escucha en el puerto `3500` (`ASPNETCORE_HTTP_PORTS`) y Compose lo publica. En local, Visual Studio ofrece los perfiles `http` (`3500`), `https` (`3600` y `3500`) e IIS Express (`3500` y `44360`); HTTPS requiere confiar el certificado local con `dotnet dev-certs https --trust`. Usa solo uno de los perfiles a la vez. La documentación (`/scalar-api`) solo se expone en `Development`; el contenedor usa `Production`.
+La imagen escucha en el puerto `3500` (`ASPNETCORE_HTTP_PORTS`), pero ese puerto no se publica: solo nginx lo alcanza por la red Docker. En local, Visual Studio ofrece los perfiles `http` (`3500`), `https` (`3600` y `3500`) e IIS Express (`3500` y `44360`); HTTPS requiere confiar el certificado local con `dotnet dev-certs https --trust`. Usa solo uno de los perfiles a la vez. La documentación (`/scalar-api`) solo se expone en `Development`; el contenedor usa `Production`.
 
 Para detener la API sin eliminar la red externa ni el contenedor de Oracle:
 
 ```powershell
 docker compose down
+```
+
+### Proxy inverso con nginx
+
+Compose levanta dos contenedores: `net-api-rbac-nginx` recibe las peticiones en `http://localhost:3500` y las reenvía a la API (`app:3500`) por la red `oracle_network`. La API no publica ningún puerto, así que nadie puede saltarse nginx.
+
+```text
+Cliente → localhost:3500 → nginx (:80) → app (:3500) → Oracle (some-oracle:1521)
+```
+
+La configuración está en `nginx/default.conf`:
+
+- `X-Forwarded-For $remote_addr`: nginx reemplaza cualquier `X-Forwarded-For` que mande el cliente por la IP que él ve, así que el encabezado no se puede falsificar.
+- `X-Forwarded-Proto $scheme`: le dice a la API si la petición original llegó por HTTP o HTTPS.
+- `client_max_body_size 100m`: el mismo límite de subida que la API; sin él, nginx rechaza con `413` todo lo que pase de 1 MB.
+- `proxy_read_timeout 120s`: mayor que el timeout de subida a Cloudinary (90 s), para que nginx no corte una subida grande antes que la API.
+
+Para que la API use la IP real del cliente en el rate limit, `.env` debe confiar en la red de nginx. Usa la subred de `oracle_network`:
+
+```powershell
+docker network inspect oracle_network --format "{{range .IPAM.Config}}{{.Subnet}}{{end}}"
+```
+
+```text
+FORWARDEDHEADERS__KNOWNNETWORKS__0=172.20.0.0/16
+```
+
+Después de cambiar `nginx/default.conf`, recarga nginx sin reiniciar la API:
+
+```powershell
+docker compose exec nginx nginx -s reload
 ```
 
 ### Solución de problemas: `ORA-12154` al ejecutar en local
