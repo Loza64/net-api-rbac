@@ -22,7 +22,7 @@ public class UsersController(IUserService users) : ControllerBase
     [HttpPost, HasPermission(PermissionNames.UsersManage)]
     public async Task<ActionResult<UserDetail>> Create(CreateUserRequest request, CancellationToken ct)
     {
-        var created = await users.CreateAsync(request, ct);
+        var created = await users.CreateAsync(request, User.GetUserId(), ct);
         return CreatedAtAction(nameof(Get), new { id = created.Id }, created);
     }
 
@@ -40,7 +40,7 @@ public class UsersController(IUserService users) : ControllerBase
     [HttpPatch("{id:long}/restore"), HasPermission(PermissionNames.UsersManage)]
     public async Task<IActionResult> Restore(long id, CancellationToken ct)
     {
-        await users.RestoreAsync(id, ct);
+        await users.RestoreAsync(id, User.GetUserId(), ct);
         return NoContent();
     }
 }

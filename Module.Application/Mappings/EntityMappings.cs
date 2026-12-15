@@ -14,7 +14,7 @@ public static class EntityMappings
     public static PermissionDto ToDto(this Permission p) => new(p.Id, p.Name, p.Title);
 
     public static RoleDetail ToDetail(this Role r) =>
-        new(r.Id, r.Name, r.Active,
+        new(r.Id, r.Name, r.Level, r.Active,
             r.Permissions.OrderBy(p => p.Name).Select(p => p.ToDto()).ToList(),
             r.CreatedAt, r.UpdatedAt, r.DeletedAt);
 

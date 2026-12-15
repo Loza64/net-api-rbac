@@ -15,10 +15,10 @@ public class RoleListQueryValidator : AbstractValidator<RoleListQuery>
             {
                 var parts = value.Split(',', StringSplitOptions.TrimEntries);
                 return parts.Length is 1 or 2
-                       && new[] { "id", "name" }.Contains(parts[0], StringComparer.OrdinalIgnoreCase)
+                       && new[] { "id", "name", "level" }.Contains(parts[0], StringComparer.OrdinalIgnoreCase)
                        && (parts.Length == 1 || new[] { "asc", "desc" }
                            .Contains(parts[1], StringComparer.OrdinalIgnoreCase));
             }))
-            .WithMessage("El orden debe usar id o name y la dirección asc o desc.");
+            .WithMessage("El orden debe usar id, name o level y la dirección asc o desc.");
     }
 }

@@ -16,14 +16,19 @@ internal static class RoleSeeder
     {
         foreach (var name in RoleNames.Base)
         {
-            if (await db.Roles.IgnoreQueryFilters().AnyAsync(r => r.Name == name, ct))
+            var level = RoleLevels.Fixed[name];
+            var existing = await db.Roles.IgnoreQueryFilters().FirstOrDefaultAsync(r => r.Name == name, ct);
+            if (existing is not null)
+            {
+                existing.Level = level;
                 continue;
+            }
 
             var defaults = DefaultPermissions.GetValueOrDefault(name, []);
             List<Permission> permissions = defaults.Length == 0
                 ? []
                 : await db.Permissions.Where(p => defaults.Contains(p.Name)).ToListAsync(ct);
-            db.Roles.Add(new Role { Name = name, Permissions = permissions });
+            db.Roles.Add(new Role { Name = name, Level = level, Permissions = permissions });
         }
         await unitOfWork.SaveChangesAsync(ct);
     }

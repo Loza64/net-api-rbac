@@ -145,10 +145,28 @@ dotnet build .\Module.slnx
 - Todo endpoint exige por defecto una sesión válida de un usuario activo: sin bloqueo y con su rol activo. Esto incluye los que solo llevan `[Authorize]`, como el perfil, y los que no declaran ningún atributo. Los públicos lo indican con `[AllowAnonymous]`. Bloquear a un usuario o desactivar su rol le corta el acceso de inmediato, aunque su access token siga vigente.
 - La caché de permisos y su invalidación viven en la memoria del proceso. Con una sola instancia de la API, los cambios aplican al instante; si se ejecutan varias instancias, las demás tardan hasta dos minutos en enterarse, hasta que la caché se lleve a un almacenamiento compartido como Redis.
 
+### Jerarquía de roles
+
+Cada rol tiene un nivel numérico (`level`). A mayor nivel, más autoridad. Los permisos deciden **qué** acciones puede hacer un usuario; el nivel decide **sobre quién** puede hacerlas.
+
+| Rol | Nivel |
+|---|---|
+| `SUPER_ADMIN` | 100, fijo |
+| `ADMIN` | 50, fijo |
+| `USER` | 0, fijo |
+| Roles creados | De 0 a 99, elegido al crearlos; 0 si no se envía `level` |
+
+- Los niveles de los roles base no se pueden cambiar y se restablecen al iniciar la API.
+- Solo se gestionan roles y usuarios de un nivel **inferior** al propio: crear, editar, bloquear, eliminar, restaurar y asignar permisos. Un rol del mismo nivel es un par y no se puede tocar, así que nadie modifica su propio rol.
+- Al crear un usuario o cambiarle el rol, el rol asignado también debe tener un nivel inferior al de quien hace la petición.
+- Nadie otorga permisos que no tiene: al crear o editar un rol solo se pueden agregar permisos que el usuario actual ya posee. Quitar permisos sí está permitido.
+- Las violaciones de la jerarquía responden `403 Forbidden` con un mensaje que indica la regla incumplida.
+- `GET /api/roles` acepta `Sort=level` o `Sort=level,desc`.
+
 ### Administración y persistencia
 
-- Un usuario no puede bloquearse, eliminarse ni cambiarse su propio rol.
-- La cuenta super admin no puede bloquearse, eliminarse ni cambiar de rol, nombre de usuario o email. Puede actualizar su nombre y apellido.
+- Nadie modifica su propio usuario desde `/api/users` (responde `403`); los datos propios se cambian en `/api/auth/profile`.
+- La cuenta super admin es intocable desde la administración: no se puede editar, bloquear, eliminar ni restaurar (responde `409`). Sus datos se cambian desde su perfil.
 - El borrado de usuarios y roles es lógico: se registra `DeletedAt` y las consultas normales excluyen los registros eliminados.
 - Bloquear o eliminar un usuario revoca sus refresh tokens activos.
 - Las respuestas de la API serializan las fechas en UTC con formato ISO 8601 y sufijo `Z`.
@@ -322,6 +340,16 @@ dotnet ef migrations add NombreDelCambio --project .\Module.Infrastructure --sta
 ```
 
 Revisa la migración generada antes de aplicarla a una base con datos. Fuera de `Development` las migraciones no se aplican solas: configura `DATABASE__MIGRATEONSTARTUP=true` o ejecuta `dotnet ef database update` en el despliegue.
+
+- **El nombre debe ser único.** Si ya existe una migración con ese nombre, EF responde `The name '...' is used by an existing migration.` y no genera nada. Usa un nombre nuevo que describa el cambio, por ejemplo `AddRoleLevel`.
+- **Si la API falla con `ORA-00904: identificador no válido`**, el modelo tiene una columna que la base todavía no tiene: falta generar la migración de ese cambio.
+- **Para deshacer la última migración** antes de subirla, por ejemplo porque la generaste con un error o con el nombre equivocado, detén la API y ejecuta:
+
+```powershell
+dotnet ef migrations remove --project .\Module.Infrastructure --startup-project .\Module.Api
+```
+
+`remove` borra los archivos de la migración y restaura el snapshot del modelo. Si esa migración ya se aplicó a tu base, primero regresa la base a la migración anterior con `dotnet ef database update NombreDeLaMigracionAnterior` (mismos `--project` y `--startup-project`) y luego ejecuta `remove`. No elimines migraciones que ya subiste al repositorio: si alguien más ya las aplicó, genera una migración nueva que corrija el cambio.
 
 ### Arrancar el backend
 

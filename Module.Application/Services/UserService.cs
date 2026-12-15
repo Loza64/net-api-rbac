@@ -14,10 +14,10 @@ public interface IUserService
 {
     Task<PagedResult<UserDetail>> ListAsync(UserListQuery query, CancellationToken ct);
     Task<UserDetail> GetAsync(long id, CancellationToken ct);
-    Task<UserDetail> CreateAsync(CreateUserRequest request, CancellationToken ct);
+    Task<UserDetail> CreateAsync(CreateUserRequest request, long currentUserId, CancellationToken ct);
     Task<UserDetail> UpdateAsync(long id, UpdateUserRequest request, long currentUserId, CancellationToken ct);
     Task DeleteAsync(long id, long currentUserId, CancellationToken ct);
-    Task RestoreAsync(long id, CancellationToken ct);
+    Task RestoreAsync(long id, long currentUserId, CancellationToken ct);
 }
 
 public class UserService(
@@ -25,7 +25,8 @@ public class UserService(
     IUnitOfWork unitOfWork,
     IPasswordHasher hasher,
     IPermissionService permissions,
-    IUploadService uploads) : IUserService
+    IUploadService uploads,
+    IActorProvider actors) : IUserService
 {
     public async Task<PagedResult<UserDetail>> ListAsync(UserListQuery q, CancellationToken ct)
     {
@@ -60,13 +61,15 @@ public class UserService(
         return user.ToDetail();
     }
 
-    public async Task<UserDetail> CreateAsync(CreateUserRequest request, CancellationToken ct)
+    public async Task<UserDetail> CreateAsync(CreateUserRequest request, long currentUserId, CancellationToken ct)
     {
         var username = request.Username.Trim().ToLowerInvariant();
         var email = request.Email.Trim().ToLowerInvariant();
 
         await EnsureUniqueAsync(0, username, email, ct);
         var role = await GetActiveRoleAsync(request.Role.Id, ct);
+        var actor = await actors.GetAsync(currentUserId, ct);
+        actor.EnsureCanManageLevel(role.Level);
 
         var user = new User
         {
@@ -100,20 +103,17 @@ public class UserService(
                        .FirstOrDefaultAsync(u => u.Id == id, ct)
                    ?? throw AppException.NotFound("Usuario no encontrado.");
 
-        if (id == currentUserId && (request.Blocked || request.Role.Id != user.RoleId))
-            throw AppException.Forbidden("No puedes bloquearte ni cambiar tu propio rol.");
+        EnsureCanModify(user, currentUserId);
+        var actor = await actors.GetAsync(currentUserId, ct);
+        actor.EnsureCanManageLevel(user.Role.Level);
 
         var username = request.Username.Trim().ToLowerInvariant();
         var email = request.Email.Trim().ToLowerInvariant();
 
-        if (user.Role.Name == RoleNames.SuperAdmin
-            && (request.Blocked || request.Role.Id != user.RoleId || username != user.Username || email != user.Email))
-            throw AppException.Conflict(
-                "El super admin está protegido: no se puede bloquear ni cambiar su rol, usuario o email.");
-
         await EnsureUniqueAsync(id, username, email, ct);
 
         var role = request.Role.Id == user.RoleId ? user.Role : await GetActiveRoleAsync(request.Role.Id, ct);
+        actor.EnsureCanManageLevel(role.Level);
         var justBlocked = request.Blocked && !user.Blocked;
 
         var photoChanged = request.Photo is not null && request.Photo.Id != user.PhotoId;
@@ -144,14 +144,12 @@ public class UserService(
 
     public async Task DeleteAsync(long id, long currentUserId, CancellationToken ct)
     {
-        if (id == currentUserId)
-            throw AppException.Forbidden("No puedes eliminar tu propio usuario.");
-
         var user = await db.Users.Include(u => u.Role).FirstOrDefaultAsync(u => u.Id == id, ct)
                    ?? throw AppException.NotFound("Usuario no encontrado.");
 
-        if (user.Role.Name == RoleNames.SuperAdmin)
-            throw AppException.Conflict("El super admin está protegido y no se puede eliminar.");
+        EnsureCanModify(user, currentUserId);
+        var actor = await actors.GetAsync(currentUserId, ct);
+        actor.EnsureCanManageLevel(user.Role.Level);
 
         await unitOfWork.ExecuteInTransactionAsync(async transactionCt =>
         {
@@ -162,7 +160,7 @@ public class UserService(
         permissions.InvalidateAll();
     }
 
-    public async Task RestoreAsync(long id, CancellationToken ct)
+    public async Task RestoreAsync(long id, long currentUserId, CancellationToken ct)
     {
         var user = await db.Users.IgnoreQueryFilters()
                        .Include(u => u.Role)
@@ -170,6 +168,10 @@ public class UserService(
                    ?? throw AppException.NotFound("Usuario no encontrado.");
         if (user.DeletedAt is null)
             return;
+
+        EnsureCanModify(user, currentUserId);
+        var actor = await actors.GetAsync(currentUserId, ct);
+        actor.EnsureCanManageLevel(user.Role.Level);
 
         await EnsureUniqueAsync(id, user.Username, user.Email, ct);
         user.DeletedAt = null;
@@ -194,6 +196,14 @@ public class UserService(
 
         var parts = value.Split(',', StringSplitOptions.TrimEntries);
         return (parts[0], parts.Length == 2 && parts[1].Equals("desc", StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static void EnsureCanModify(User user, long currentUserId)
+    {
+        if (user.Id == currentUserId)
+            throw AppException.Forbidden("No puedes modificar tu propio usuario desde la administración; usa tu perfil.");
+        if (user.Role.Name == RoleNames.SuperAdmin)
+            throw AppException.Conflict("El super admin está protegido y no se puede modificar.");
     }
 
     private async Task EnsureUniqueAsync(long excludeId, string username, string email, CancellationToken ct)

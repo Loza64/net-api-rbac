@@ -21,29 +21,29 @@ public class RolesController(IRoleService roles) : ControllerBase
     [HttpPost, HasPermission(PermissionNames.RolesManage)]
     public async Task<ActionResult<RoleDetail>> Create(CreateRoleRequest request, CancellationToken ct)
     {
-        var created = await roles.CreateAsync(request, ct);
+        var created = await roles.CreateAsync(request, User.GetUserId(), ct);
         return CreatedAtAction(nameof(Get), new { id = created.Id }, created);
     }
 
     [HttpPut("{id:long}"), HasPermission(PermissionNames.RolesManage)]
     public Task<RoleDetail> Update(long id, UpdateRoleRequest request, CancellationToken ct) =>
-        roles.UpdateAsync(id, request, ct);
+        roles.UpdateAsync(id, request, User.GetUserId(), ct);
 
     [HttpDelete("{id:long}"), HasPermission(PermissionNames.RolesManage)]
     public async Task<IActionResult> Delete(long id, CancellationToken ct)
     {
-        await roles.DeleteAsync(id, ct);
+        await roles.DeleteAsync(id, User.GetUserId(), ct);
         return NoContent();
     }
 
     [HttpPatch("{id:long}/restore"), HasPermission(PermissionNames.RolesManage)]
     public async Task<IActionResult> Restore(long id, CancellationToken ct)
     {
-        await roles.RestoreAsync(id, ct);
+        await roles.RestoreAsync(id, User.GetUserId(), ct);
         return NoContent();
     }
 
     [HttpPut("{id:long}/permissions"), HasPermission(PermissionNames.RolesManage)]
     public Task<RoleDetail> SetPermissions(long id, SetRolePermissionsRequest request, CancellationToken ct) =>
-        roles.SetPermissionsAsync(id, request, ct);
+        roles.SetPermissionsAsync(id, request, User.GetUserId(), ct);
 }

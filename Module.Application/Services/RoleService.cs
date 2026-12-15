@@ -13,14 +13,18 @@ public interface IRoleService
 {
     Task<PagedResult<RoleDetail>> ListAsync(RoleListQuery query, CancellationToken ct);
     Task<RoleDetail> GetAsync(long id, CancellationToken ct);
-    Task<RoleDetail> CreateAsync(CreateRoleRequest request, CancellationToken ct);
-    Task<RoleDetail> UpdateAsync(long id, UpdateRoleRequest request, CancellationToken ct);
-    Task DeleteAsync(long id, CancellationToken ct);
-    Task RestoreAsync(long id, CancellationToken ct);
-    Task<RoleDetail> SetPermissionsAsync(long id, SetRolePermissionsRequest request, CancellationToken ct);
+    Task<RoleDetail> CreateAsync(CreateRoleRequest request, long currentUserId, CancellationToken ct);
+    Task<RoleDetail> UpdateAsync(long id, UpdateRoleRequest request, long currentUserId, CancellationToken ct);
+    Task DeleteAsync(long id, long currentUserId, CancellationToken ct);
+    Task RestoreAsync(long id, long currentUserId, CancellationToken ct);
+    Task<RoleDetail> SetPermissionsAsync(long id, SetRolePermissionsRequest request, long currentUserId, CancellationToken ct);
 }
 
-public class RoleService(IApplicationDbContext db, IUnitOfWork unitOfWork, IPermissionService permissions) : IRoleService
+public class RoleService(
+    IApplicationDbContext db,
+    IUnitOfWork unitOfWork,
+    IPermissionService permissions,
+    IActorProvider actors) : IRoleService
 {
     public async Task<PagedResult<RoleDetail>> ListAsync(RoleListQuery q, CancellationToken ct)
     {
@@ -36,11 +40,14 @@ public class RoleService(IApplicationDbContext db, IUnitOfWork unitOfWork, IPerm
         if (q.Active is { } active) query = query.Where(r => r.Active == active);
 
         var (sortBy, desc) = GetSort(q.Sort);
-        IOrderedQueryable<Role> ordered = sortBy.Equals("name", StringComparison.OrdinalIgnoreCase)
-            ? (desc ? query.OrderByDescending(r => r.Name) : query.OrderBy(r => r.Name))
-            : (desc ? query.OrderByDescending(r => r.Id) : query.OrderBy(r => r.Id));
+        IOrderedQueryable<Role> ordered = sortBy.ToLowerInvariant() switch
+        {
+            "name" => desc ? query.OrderByDescending(r => r.Name) : query.OrderBy(r => r.Name),
+            "level" => desc ? query.OrderByDescending(r => r.Level) : query.OrderBy(r => r.Level),
+            _ => desc ? query.OrderByDescending(r => r.Id) : query.OrderBy(r => r.Id),
+        };
 
-        var page = await ordered.Include(r => r.Permissions).ToPagedAsync(q.Page, q.PageSize, ct);
+        var page = await ordered.ThenBy(r => r.Id).Include(r => r.Permissions).ToPagedAsync(q.Page, q.PageSize, ct);
         return new PagedResult<RoleDetail>(page.Data.Select(r => r.ToDetail()).ToList(), page.Pagination);
     }
 
@@ -52,25 +59,39 @@ public class RoleService(IApplicationDbContext db, IUnitOfWork unitOfWork, IPerm
         return role.ToDetail();
     }
 
-    public async Task<RoleDetail> CreateAsync(CreateRoleRequest request, CancellationToken ct)
+    public async Task<RoleDetail> CreateAsync(CreateRoleRequest request, long currentUserId, CancellationToken ct)
     {
+        var actor = await actors.GetAsync(currentUserId, ct);
+        actor.EnsureCanManageLevel(request.Level);
+
         var name = request.Name.Trim();
         EnsureNotReservedName(name);
         if (await db.Roles.AnyAsync(r => r.Name == name, ct))
             throw AppException.Conflict("Ya existe un rol con ese nombre.");
 
-        var role = new Role { Name = name, Active = request.Active };
-        await SyncPermissionsAsync(role, request.Permissions ?? [], ct);
+        var role = new Role { Name = name, Level = request.Level, Active = request.Active };
+        await SyncPermissionsAsync(role, request.Permissions ?? [], actor, ct);
         db.Roles.Add(role);
         await unitOfWork.SaveChangesAsync(ct);
         return role.ToDetail();
     }
 
-    public async Task<RoleDetail> UpdateAsync(long id, UpdateRoleRequest request, CancellationToken ct)
+    public async Task<RoleDetail> UpdateAsync(long id, UpdateRoleRequest request, long currentUserId, CancellationToken ct)
     {
         var role = await db.Roles.Include(r => r.Permissions).FirstOrDefaultAsync(r => r.Id == id, ct)
                    ?? throw AppException.NotFound("Rol no encontrado.");
         EnsureNotProtected(role);
+
+        var actor = await actors.GetAsync(currentUserId, ct);
+        actor.EnsureCanManageLevel(role.Level);
+
+        if (request.Level is { } level && level != role.Level)
+        {
+            if (RoleLevels.Fixed.ContainsKey(role.Name))
+                throw AppException.Conflict($"El rol {role.Name} es un rol base y su nivel es fijo.");
+            actor.EnsureCanManageLevel(level);
+            role.Level = level;
+        }
 
         var name = request.Name.Trim();
         EnsureNotReservedName(name);
@@ -82,20 +103,23 @@ public class RoleService(IApplicationDbContext db, IUnitOfWork unitOfWork, IPerm
         role.Name = name;
         role.Active = request.Active;
         if (request.Permissions is not null)
-            await SyncPermissionsAsync(role, request.Permissions, ct);
+            await SyncPermissionsAsync(role, request.Permissions, actor, ct);
         await unitOfWork.SaveChangesAsync(ct);
 
         permissions.InvalidateAll();
         return role.ToDetail();
     }
 
-    public async Task DeleteAsync(long id, CancellationToken ct)
+    public async Task DeleteAsync(long id, long currentUserId, CancellationToken ct)
     {
         var role = await db.Roles.FirstOrDefaultAsync(r => r.Id == id, ct)
                    ?? throw AppException.NotFound("Rol no encontrado.");
         EnsureNotProtected(role);
         if (RoleNames.Base.Contains(role.Name))
             throw AppException.Conflict($"El rol {role.Name} es un rol base y no se puede eliminar.");
+
+        var actor = await actors.GetAsync(currentUserId, ct);
+        actor.EnsureCanManageLevel(role.Level);
 
         if (await db.Users.AnyAsync(u => u.RoleId == id, ct))
             throw AppException.Conflict("No se puede eliminar un rol que tiene usuarios asignados.");
@@ -105,12 +129,16 @@ public class RoleService(IApplicationDbContext db, IUnitOfWork unitOfWork, IPerm
         permissions.InvalidateAll();
     }
 
-    public async Task RestoreAsync(long id, CancellationToken ct)
+    public async Task RestoreAsync(long id, long currentUserId, CancellationToken ct)
     {
         var role = await db.Roles.IgnoreQueryFilters().FirstOrDefaultAsync(r => r.Id == id, ct)
                    ?? throw AppException.NotFound("Rol no encontrado.");
         if (role.DeletedAt is null)
             return;
+
+        var actor = await actors.GetAsync(currentUserId, ct);
+        actor.EnsureCanManageLevel(role.Level);
+
         if (await db.Roles.AnyAsync(r => r.Id != id && r.Name == role.Name, ct))
             throw AppException.Conflict("Ya existe un rol activo con ese nombre.");
 
@@ -119,20 +147,25 @@ public class RoleService(IApplicationDbContext db, IUnitOfWork unitOfWork, IPerm
         permissions.InvalidateAll();
     }
 
-    public async Task<RoleDetail> SetPermissionsAsync(long id, SetRolePermissionsRequest request, CancellationToken ct)
+    public async Task<RoleDetail> SetPermissionsAsync(
+        long id, SetRolePermissionsRequest request, long currentUserId, CancellationToken ct)
     {
         var role = await db.Roles.Include(r => r.Permissions).FirstOrDefaultAsync(r => r.Id == id, ct)
                    ?? throw AppException.NotFound("Rol no encontrado.");
         EnsureNotProtected(role);
 
-        await SyncPermissionsAsync(role, request.PermissionIds.Select(id => new IdRequest(id)).ToList(), ct);
+        var actor = await actors.GetAsync(currentUserId, ct);
+        actor.EnsureCanManageLevel(role.Level);
+
+        await SyncPermissionsAsync(role, request.PermissionIds.Select(id => new IdRequest(id)).ToList(), actor, ct);
 
         await unitOfWork.SaveChangesAsync(ct);
         permissions.InvalidateAll();
         return role.ToDetail();
     }
 
-    private async Task SyncPermissionsAsync(Role role, IReadOnlyList<IdRequest> permissionIds, CancellationToken ct)
+    private async Task SyncPermissionsAsync(
+        Role role, IReadOnlyList<IdRequest> permissionIds, Actor actor, CancellationToken ct)
     {
         var wanted = permissionIds.Select(permission => permission.Id).ToHashSet();
         var all = await db.Permissions.Where(permission => wanted.Contains(permission.Id)).ToListAsync(ct);
@@ -140,9 +173,11 @@ public class RoleService(IApplicationDbContext db, IUnitOfWork unitOfWork, IPerm
         if (missing.Count > 0)
             throw AppException.NotFound($"Permisos inexistentes: {string.Join(", ", missing)}");
 
+        var added = all.Where(permission => role.Permissions.All(existing => existing.Id != permission.Id)).ToList();
+        actor.EnsureCanGrant(added.Select(permission => permission.Name));
+
         role.Permissions.RemoveAll(permission => !wanted.Contains(permission.Id));
-        foreach (var permission in all.Where(permission =>
-                     role.Permissions.All(existing => existing.Id != permission.Id)))
+        foreach (var permission in added)
             role.Permissions.Add(permission);
     }
 

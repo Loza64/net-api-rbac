@@ -125,6 +125,10 @@ namespace Module.Infrastructure.Persistence.Migrations
                         .HasColumnType("TIMESTAMP(7)")
                         .HasColumnName("DELETED_AT");
 
+                    b.Property<int>("Level")
+                        .HasColumnType("NUMBER(10)")
+                        .HasColumnName("LEVEL");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(50)

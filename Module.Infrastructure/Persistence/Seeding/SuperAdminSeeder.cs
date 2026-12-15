@@ -27,6 +27,7 @@ internal static class SuperAdminSeeder
             db.Roles.Add(role);
         }
         role.Active = true;
+        role.Level = RoleLevels.SuperAdmin;
 
         var granted = role.Permissions.Select(p => p.Id).ToHashSet();
         var all = await db.Permissions.ToListAsync(ct);
