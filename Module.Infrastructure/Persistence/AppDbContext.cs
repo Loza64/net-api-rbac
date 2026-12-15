@@ -44,10 +44,14 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         if (Database.CurrentTransaction is not null)
             throw new InvalidOperationException("A transaction is already active for this unit of work.");
 
-        await using var transaction = await Database.BeginTransactionAsync(ct);
-        var result = await operation(ct);
-        await SaveChangesAsync(ct);
-        await transaction.CommitAsync(ct);
-        return result;
+        var strategy = Database.CreateExecutionStrategy();
+        return await strategy.ExecuteAsync(async () =>
+        {
+            await using var transaction = await Database.BeginTransactionAsync(ct);
+            var result = await operation(ct);
+            await SaveChangesAsync(ct);
+            await transaction.CommitAsync(ct);
+            return result;
+        });
     }
 }

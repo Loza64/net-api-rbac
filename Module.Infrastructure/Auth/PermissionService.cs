@@ -11,9 +11,19 @@ public class PermissionService(IApplicationDbContext db, IMemoryCache cache) : I
     private static readonly TimeSpan Ttl = TimeSpan.FromMinutes(2);
     private static CancellationTokenSource _resetToken = new();
 
-    public async Task<IReadOnlySet<string>> GetPermissionsAsync(long userId, CancellationToken ct = default)
+    private sealed record UserAccess(bool Active, IReadOnlySet<string> Permissions);
+
+    private static readonly UserAccess NoAccess = new(false, new HashSet<string>());
+
+    public async Task<IReadOnlySet<string>> GetPermissionsAsync(long userId, CancellationToken ct = default) =>
+        (await GetAccessAsync(userId, ct)).Permissions;
+
+    public async Task<bool> IsActiveAsync(long userId, CancellationToken ct = default) =>
+        (await GetAccessAsync(userId, ct)).Active;
+
+    private async Task<UserAccess> GetAccessAsync(long userId, CancellationToken ct)
     {
-        var set = await cache.GetOrCreateAsync($"perms:{userId}", async entry =>
+        var access = await cache.GetOrCreateAsync($"perms:{userId}", async entry =>
         {
             entry.AbsoluteExpirationRelativeToNow = Ttl;
             entry.AddExpirationToken(new CancellationChangeToken(Volatile.Read(ref _resetToken).Token));
@@ -24,7 +34,7 @@ public class PermissionService(IApplicationDbContext db, IMemoryCache cache) : I
                 .Select(u => u.Role.Name)
                 .FirstOrDefaultAsync(ct);
 
-            if (roleName is null) return new HashSet<string>();
+            if (roleName is null) return NoAccess;
 
             var names = roleName == RoleNames.SuperAdmin
                 ? await db.Permissions.AsNoTracking().Select(p => p.Name).ToListAsync(ct)
@@ -35,10 +45,10 @@ public class PermissionService(IApplicationDbContext db, IMemoryCache cache) : I
                     .Select(p => p.Name)
                     .ToListAsync(ct);
 
-            return names.ToHashSet();
+            return new UserAccess(true, names.ToHashSet());
         });
 
-        return set ?? new HashSet<string>();
+        return access ?? NoAccess;
     }
 
     public void InvalidateAll() =>

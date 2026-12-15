@@ -41,14 +41,38 @@ public sealed class PermissionHandler(IPermissionService permissions) : Authoriz
     }
 }
 
+public sealed class ActiveUserRequirement : IAuthorizationRequirement { }
+
+public sealed class ActiveUserHandler(IPermissionService permissions) : AuthorizationHandler<ActiveUserRequirement>
+{
+    protected override async Task HandleRequirementAsync(AuthorizationHandlerContext context, ActiveUserRequirement requirement)
+    {
+        var userId = context.User.GetUserIdOrNull();
+        if (userId is null) return;
+
+        if (await permissions.IsActiveAsync(userId.Value))
+            context.Succeed(requirement);
+    }
+}
+
 public static class PermissionAuthorizationExtensions
 {
     public static IServiceCollection AddPermissionAuthorization(this IServiceCollection services)
     {
-        services.AddAuthorization();
+        var activeUser = new AuthorizationPolicyBuilder()
+            .RequireAuthenticatedUser()
+            .AddRequirements(new ActiveUserRequirement())
+            .Build();
+
+        services.AddAuthorization(options =>
+        {
+            options.DefaultPolicy = activeUser;
+            options.FallbackPolicy = activeUser;
+        });
 
         services.AddSingleton<IAuthorizationPolicyProvider, PermissionPolicyProvider>();
         services.AddScoped<IAuthorizationHandler, PermissionHandler>();
+        services.AddScoped<IAuthorizationHandler, ActiveUserHandler>();
 
         return services;
     }

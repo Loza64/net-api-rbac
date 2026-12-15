@@ -131,6 +131,7 @@ dotnet build .\Module.slnx
 - Los refresh tokens pertenecen a una familia. Cerrar sesión revoca la familia; reutilizar un token usado o revocado también revoca los tokens activos de esa familia.
 - `PATCH /api/auth/profile/password` recibe `currentPassword`, `newPassword` y `confirmNewPassword`; la nueva debe ser distinta de la actual. Cambiar la contraseña revoca todas las sesiones de la cuenta. Para el super admin, el cambio se realiza mediante la variable `SUPERADMIN__PASSWORD`.
 - Los endpoints de autenticación aplican un límite de 10 solicitudes por minuto por IP.
+- Tras 5 intentos fallidos de inicio de sesión, la cuenta se bloquea 15 minutos, aunque los intentos vengan de IPs distintas. Durante el bloqueo, incluso la contraseña correcta recibe el mismo error genérico. Un inicio de sesión correcto reinicia el contador.
 - El inicio de sesión responde igual (mismo mensaje y tiempo similar) si el usuario no existe o si la contraseña es incorrecta, para no revelar qué cuentas están registradas.
 
 ### Roles y permisos
@@ -141,6 +142,8 @@ dotnet build .\Module.slnx
 - Los demás roles pueden crearse, activarse/desactivarse y recibir un conjunto completo de permisos mediante `PUT /api/roles/{id}/permissions`.
 - No se puede eliminar un rol que tenga usuarios asignados. Tampoco se puede crear otro rol con el nombre reservado `SUPER_ADMIN`.
 - La autorización de los endpoints protegidos consulta los permisos asociados al rol del usuario. Los permisos se almacenan en caché durante un máximo de dos minutos; los cambios de roles, permisos o usuarios invalidan esa caché.
+- Todo endpoint exige por defecto una sesión válida de un usuario activo: sin bloqueo y con su rol activo. Esto incluye los que solo llevan `[Authorize]`, como el perfil, y los que no declaran ningún atributo. Los públicos lo indican con `[AllowAnonymous]`. Bloquear a un usuario o desactivar su rol le corta el acceso de inmediato, aunque su access token siga vigente.
+- La caché de permisos y su invalidación viven en la memoria del proceso. Con una sola instancia de la API, los cambios aplican al instante; si se ejecutan varias instancias, las demás tardan hasta dos minutos en enterarse, hasta que la caché se lleve a un almacenamiento compartido como Redis.
 
 ### Administración y persistencia
 
@@ -169,7 +172,7 @@ dotnet build .\Module.slnx
 - Reemplazar un archivo en una entidad (por ejemplo, cambiar la foto de perfil) **no borra el anterior**, porque podría usarse en otro lado. Si queda sin uso, lo limpia el job.
 - Cada usuario cambia su propia foto en dos pasos: sube la imagen con `POST /api/uploads` y la asigna con `PUT /api/auth/profile/photo` enviando `{ "id": 5 }` (o junto al resto del perfil en `PATCH /api/auth/profile` como `{ "photo": { "id": 5 } }`). `DELETE /api/auth/profile/photo` la quita: la foto es opcional y queda en `null`, y el archivo sigue en la librería hasta que el job de huérfanos lo limpie. En autoservicio solo puede usar imágenes que subió él mismo. El rol `USER` nace con `uploads.create` para esto; ver o borrar los archivos de todos sigue requiriendo `uploads.read` y `uploads.delete`.
 - Desde la administración, la foto de un usuario se asigna con `{ "photo": { "id": 5 } }` al crear o actualizar el usuario, con cualquier imagen de la librería.
-- Las llamadas a Cloudinary pasan por un circuit breaker con timeout (Polly). Si Cloudinary falla repetidamente, el circuito se abre y la API responde `503` sin esperar hasta que vuelva a probar. Los errores del cliente (por ejemplo, un archivo inválido) no abren el circuito. Las subidas usan su propio timeout (`CIRCUITBREAKER__UPLOADTIMEOUTMS`, 90 s por defecto) para que un archivo grande no se corte ni abra el circuito para todos; el borrado usa `CIRCUITBREAKER__TIMEOUTMS`. El estado se consulta en `GET /api/health/circuit-breakers`.
+- Las llamadas a Cloudinary pasan por un circuit breaker con timeout (Polly). Si Cloudinary falla repetidamente, el circuito se abre y la API responde `503` sin esperar hasta que vuelva a probar. Los errores del cliente (por ejemplo, un archivo inválido) no abren el circuito. Las subidas usan su propio timeout (`CIRCUITBREAKER__UPLOADTIMEOUTMS`, 90 s por defecto) para que un archivo grande no se corte ni abra el circuito para todos; el borrado usa `CIRCUITBREAKER__TIMEOUTMS`. El estado se consulta en `GET /api/health/circuit-breakers`, que requiere el permiso `system.read`. Para monitoreo externo (Docker, nginx, un balanceador) existe `GET /health`, público, que solo responde `Healthy` o `Unhealthy` sin exponer detalles internos.
 
 ### Usar archivos en un módulo nuevo (productos, expedientes, categorías...)
 

@@ -17,7 +17,7 @@ namespace Module.Infrastructure.Persistence.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             OracleModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -293,6 +293,14 @@ namespace Module.Infrastructure.Persistence.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("NVARCHAR2(255)")
                         .HasColumnName("EMAIL");
+
+                    b.Property<int>("FailedLoginCount")
+                        .HasColumnType("NUMBER(10)")
+                        .HasColumnName("FAILED_LOGIN_COUNT");
+
+                    b.Property<DateTime?>("LockoutUntil")
+                        .HasColumnType("TIMESTAMP(7)")
+                        .HasColumnName("LOCKOUT_UNTIL");
 
                     b.Property<string>("Name")
                         .IsRequired()

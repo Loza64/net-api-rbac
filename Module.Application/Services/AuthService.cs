@@ -18,6 +18,9 @@ public interface IAuthService
 
 public class AuthService(IApplicationDbContext db, IUnitOfWork unitOfWork, IPasswordHasher hasher, ITokenService tokens) : IAuthService
 {
+    private const int MaxFailedLogins = 5;
+    private static readonly TimeSpan LockoutDuration = TimeSpan.FromMinutes(15);
+
     private static string? _dummyHash;
 
     public async Task<AuthResponse> LoginAsync(LoginRequest request, CancellationToken ct)
@@ -30,11 +33,47 @@ public class AuthService(IApplicationDbContext db, IUnitOfWork unitOfWork, IPass
 
         var passwordHash = user?.Password ?? (_dummyHash ??= hasher.Hash(Guid.NewGuid().ToString("N")));
         var validPassword = hasher.Verify(request.Password, passwordHash);
-        if (user is null || !validPassword)
+        if (user is null)
             throw AppException.Unauthorized();
 
+        var now = DateTime.UtcNow;
+        if (user.LockoutUntil > now)
+            throw AppException.Unauthorized();
+
+        if (!validPassword)
+        {
+            await RegisterFailedLoginAsync(user, now, ct);
+            throw AppException.Unauthorized();
+        }
+
         EnsureCanAuthenticate(user);
+        await ResetFailedLoginsAsync(user, ct);
         return await IssueAsync(user, Guid.NewGuid(), ct);
+    }
+
+    private Task<int> RegisterFailedLoginAsync(User user, DateTime now, CancellationToken ct)
+    {
+        var failures = user.FailedLoginCount + 1;
+        var locked = failures >= MaxFailedLogins;
+        var newCount = locked ? 0 : failures;
+        DateTime? lockoutUntil = locked ? now.Add(LockoutDuration) : null;
+
+        return db.Users
+            .Where(u => u.Id == user.Id)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(u => u.FailedLoginCount, newCount)
+                .SetProperty(u => u.LockoutUntil, lockoutUntil), ct);
+    }
+
+    private async Task ResetFailedLoginsAsync(User user, CancellationToken ct)
+    {
+        if (user.FailedLoginCount == 0 && user.LockoutUntil is null) return;
+
+        await db.Users
+            .Where(u => u.Id == user.Id)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(u => u.FailedLoginCount, 0)
+                .SetProperty(u => u.LockoutUntil, (DateTime?)null), ct);
     }
 
     public async Task<AuthResponse> RegisterAsync(RegisterRequest request, CancellationToken ct)

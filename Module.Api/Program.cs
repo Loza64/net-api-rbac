@@ -87,6 +87,7 @@ builder.Services.AddRateLimiter(options =>
 });
 
 builder.Services.AddOpenApi();
+builder.Services.AddHealthChecks();
 
 var app = builder.Build();
 
@@ -95,9 +96,9 @@ app.UseExceptionHandler();
 
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
-    app.MapScalarApiReference("/scalar-api");
-    app.MapGet("/", () => Results.Redirect("/scalar-api")).ExcludeFromDescription();
+    app.MapOpenApi().AllowAnonymous();
+    app.MapScalarApiReference("/scalar-api").AllowAnonymous();
+    app.MapGet("/", () => Results.Redirect("/scalar-api")).ExcludeFromDescription().AllowAnonymous();
 }
 
 var migrate = app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("Database:MigrateOnStartup");
@@ -109,6 +110,7 @@ app.UseAuthentication();
 app.UseRateLimiter();
 app.UseAuthorization();
 app.MapControllers();
+app.MapHealthChecks("/health").AllowAnonymous();
 
 app.Run();
 

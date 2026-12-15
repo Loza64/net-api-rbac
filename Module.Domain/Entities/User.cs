@@ -12,6 +12,8 @@ public class User : BaseEntity
     public long? PhotoId { get; set; }
     public Upload? Photo { get; set; }
     public bool Blocked { get; set; }
+    public int FailedLoginCount { get; set; }
+    public DateTime? LockoutUntil { get; set; }
 
     public long RoleId { get; set; }
     public Role Role { get; set; } = default!;

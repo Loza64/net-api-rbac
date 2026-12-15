@@ -10,6 +10,7 @@ public static class PermissionNames
     public const string UploadsRead = "uploads.read";
     public const string UploadsCreate = "uploads.create";
     public const string UploadsDelete = "uploads.delete";
+    public const string SystemRead = "system.read";
 
     public static readonly IReadOnlyList<(string Name, string Title)> All =
     [
@@ -21,5 +22,6 @@ public static class PermissionNames
         (UploadsRead, "Ver archivos"),
         (UploadsCreate, "Subir archivos"),
         (UploadsDelete, "Eliminar archivos"),
+        (SystemRead, "Ver estado del sistema"),
     ];
 }
