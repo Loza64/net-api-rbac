@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Module.Api.Authorization;
 using Module.Application.Contracts.Common;
-using Module.Application.Contracts.Profile;
 using Module.Application.Contracts.Users;
 using Module.Application.Services;
 using Module.Domain.Constants;

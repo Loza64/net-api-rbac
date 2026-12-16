@@ -1,8 +1,8 @@
 using Microsoft.AspNetCore.Mvc;
+using Module.Api.Authorization;
 using Module.Application.Contracts.Common;
 using Module.Application.Contracts.Roles;
 using Module.Application.Services;
-using Module.Api.Authorization;
 using Module.Domain.Constants;
 
 namespace Module.Api.Controllers;

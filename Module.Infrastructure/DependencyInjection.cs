@@ -9,7 +9,6 @@ using Module.Infrastructure.Media;
 using Module.Infrastructure.Persistence;
 using Module.Infrastructure.Persistence.Seeding;
 using Module.Infrastructure.Resilience;
-using Oracle.EntityFrameworkCore.Infrastructure;
 
 namespace Module.Infrastructure;
 

@@ -66,11 +66,11 @@ public sealed class EfUploadUsage(AppDbContext db) : IUploadUsage
         var uploadsTable = relationalModel.FindTable(uploadType.GetTableName()!, uploadType.GetSchema());
 
         foreach (var table in relationalModel.Tables)
-        foreach (var foreignKey in table.ForeignKeyConstraints)
-        {
-            if (foreignKey.PrincipalTable != uploadsTable) continue;
-            foreach (var column in foreignKey.Columns)
-                yield return (sql.DelimitIdentifier(table.Name, table.Schema), sql.DelimitIdentifier(column.Name));
-        }
+            foreach (var foreignKey in table.ForeignKeyConstraints)
+            {
+                if (foreignKey.PrincipalTable != uploadsTable) continue;
+                foreach (var column in foreignKey.Columns)
+                    yield return (sql.DelimitIdentifier(table.Name, table.Schema), sql.DelimitIdentifier(column.Name));
+            }
     }
 }

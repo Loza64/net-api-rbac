@@ -1,4 +1,3 @@
-using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -12,6 +11,7 @@ using Microsoft.IdentityModel.Tokens;
 using Module.Application.Abstractions;
 using Module.Infrastructure.Auth;
 using Module.Infrastructure.Persistence;
+using System.Text;
 
 namespace Module.Test.Support;
 

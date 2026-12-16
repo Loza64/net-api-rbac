@@ -1,6 +1,6 @@
-using System.Collections.Concurrent;
 using Module.Application.Abstractions;
 using Module.Application.Contracts.Uploads;
+using System.Collections.Concurrent;
 
 namespace Module.Test.Support;
 

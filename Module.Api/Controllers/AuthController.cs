@@ -1,15 +1,14 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
-using Module.Application.Contracts.Auth;
-using Module.Application.Contracts.Common;
-using Module.Application.Contracts.Profile;
-using Module.Application.Contracts.Users;
-using Module.Application.Services;
 using Module.Api.Auth;
 using Module.Api.Authorization;
 using Module.Api.Infrastructure;
 using Module.Application.Common;
+using Module.Application.Contracts.Auth;
+using Module.Application.Contracts.Common;
+using Module.Application.Contracts.Profile;
+using Module.Application.Services;
 
 namespace Module.Api.Controllers;
 

@@ -1,9 +1,9 @@
-using System.Net;
-using System.Net.Http.Json;
 using Module.Application.Contracts.Common;
 using Module.Application.Contracts.Permissions;
 using Module.Application.Contracts.Roles;
 using Module.Application.Contracts.Users;
+using System.Net;
+using System.Net.Http.Json;
 
 namespace Module.Test.Integration;
 

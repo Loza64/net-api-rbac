@@ -1,10 +1,10 @@
-using System.Net;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using Module.Application.Contracts.Auth;
 using Module.Application.Contracts.Common;
 using Module.Application.Contracts.Profile;
 using Module.Application.Contracts.Roles;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
 
 namespace Module.Test.Integration;
 

@@ -14,14 +14,14 @@ public class BlurhashTests
         const int width = 4, height = 3;
         var pixels = new byte[width * height * 4];
         for (var y = 0; y < height; y++)
-        for (var x = 0; x < width; x++)
-        {
-            var i = (y * width + x) * 4;
-            pixels[i] = (byte)(x * 60);
-            pixels[i + 1] = (byte)(y * 80);
-            pixels[i + 2] = 128;
-            pixels[i + 3] = 255;
-        }
+            for (var x = 0; x < width; x++)
+            {
+                var i = (y * width + x) * 4;
+                pixels[i] = (byte)(x * 60);
+                pixels[i + 1] = (byte)(y * 80);
+                pixels[i + 2] = 128;
+                pixels[i + 3] = 255;
+            }
 
         Assert.Equal("LNDI|V3rA=}^@pIwN]#GdLeXfQeX",
             CoreBlurHashEncoder.Encode(4, 3, width, height, pixels, width * 4, PixelFormat.RGB888x));

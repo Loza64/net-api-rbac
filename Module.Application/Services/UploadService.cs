@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Module.Application.Abstractions;
 using Module.Application.Common;
@@ -6,6 +5,7 @@ using Module.Application.Contracts.Common;
 using Module.Application.Contracts.Uploads;
 using Module.Application.Mappings;
 using Module.Domain.Entities;
+using System.Text.Json;
 
 namespace Module.Application.Services;
 

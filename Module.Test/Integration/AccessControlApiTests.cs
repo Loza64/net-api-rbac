@@ -1,6 +1,3 @@
-using System.Net;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Module.Application.Contracts.Auth;
@@ -8,6 +5,9 @@ using Module.Application.Contracts.Common;
 using Module.Application.Contracts.Roles;
 using Module.Application.Contracts.Users;
 using Module.Infrastructure.Persistence;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
 
 namespace Module.Test.Integration;
 

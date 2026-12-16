@@ -1,4 +1,3 @@
-using System.Net;
 using CloudinaryDotNet;
 using CloudinaryDotNet.Actions;
 using Microsoft.Extensions.Options;
@@ -8,6 +7,7 @@ using Module.Application.Contracts.Uploads;
 using Module.Infrastructure.Resilience;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
+using System.Net;
 
 namespace Module.Infrastructure.Media;
 

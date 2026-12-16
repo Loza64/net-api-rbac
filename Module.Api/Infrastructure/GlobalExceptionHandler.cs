@@ -1,8 +1,8 @@
-using System.Data.Common;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Module.Application.Common;
+using System.Data.Common;
 
 namespace Module.Api.Infrastructure;
 

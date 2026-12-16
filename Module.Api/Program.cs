@@ -1,10 +1,6 @@
-using System.Text;
-using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpOverrides;
-using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.IdentityModel.Tokens;
-using Scalar.AspNetCore;
 using Module.Api.Auth;
 using Module.Api.Authorization;
 using Module.Api.Infrastructure;
@@ -12,6 +8,9 @@ using Module.Application;
 using Module.Infrastructure;
 using Module.Infrastructure.Auth;
 using Module.Infrastructure.Persistence.Seeding;
+using Scalar.AspNetCore;
+using System.Text;
+using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 

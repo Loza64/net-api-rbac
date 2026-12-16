@@ -1,5 +1,5 @@
-using System.Security.Claims;
 using Module.Application.Common;
+using System.Security.Claims;
 
 namespace Module.Api.Authorization;
 

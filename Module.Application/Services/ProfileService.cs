@@ -4,7 +4,6 @@ using Module.Application.Common;
 using Module.Application.Contracts.Common;
 using Module.Application.Contracts.Profile;
 using Module.Application.Contracts.Uploads;
-using Module.Application.Contracts.Users;
 using Module.Application.Mappings;
 using Module.Domain.Constants;
 using Module.Domain.Entities;

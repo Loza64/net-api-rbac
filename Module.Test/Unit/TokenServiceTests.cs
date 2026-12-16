@@ -1,7 +1,7 @@
-using System.IdentityModel.Tokens.Jwt;
 using Microsoft.Extensions.Options;
 using Module.Domain.Entities;
 using Module.Infrastructure.Auth;
+using System.IdentityModel.Tokens.Jwt;
 
 namespace Module.Test.Unit;
 

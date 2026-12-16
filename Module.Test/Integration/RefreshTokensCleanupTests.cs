@@ -1,5 +1,3 @@
-using System.Net;
-using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -7,6 +5,8 @@ using Module.Application.Contracts.Auth;
 using Module.Domain.Entities;
 using Module.Infrastructure.Jobs;
 using Module.Infrastructure.Persistence;
+using System.Net;
+using System.Net.Http.Json;
 
 namespace Module.Test.Integration;
 

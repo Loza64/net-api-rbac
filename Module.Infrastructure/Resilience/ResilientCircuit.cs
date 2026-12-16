@@ -1,9 +1,9 @@
-using System.Diagnostics;
 using Microsoft.Extensions.Logging;
 using Module.Application.Common;
 using Polly;
 using Polly.CircuitBreaker;
 using Polly.Timeout;
+using System.Diagnostics;
 
 namespace Module.Infrastructure.Resilience;
 

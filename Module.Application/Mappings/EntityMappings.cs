@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Module.Application.Common;
 using Module.Application.Contracts.Permissions;
 using Module.Application.Contracts.Profile;
@@ -6,6 +5,7 @@ using Module.Application.Contracts.Roles;
 using Module.Application.Contracts.Uploads;
 using Module.Application.Contracts.Users;
 using Module.Domain.Entities;
+using System.Text.Json;
 
 namespace Module.Application.Mappings;
 

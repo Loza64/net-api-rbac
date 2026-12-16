@@ -1,6 +1,6 @@
-using System.ComponentModel.DataAnnotations;
 using Microsoft.Extensions.Options;
 using Module.Infrastructure.Auth;
+using System.ComponentModel.DataAnnotations;
 
 namespace Module.Api.Auth;
 
