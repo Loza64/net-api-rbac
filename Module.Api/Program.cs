@@ -23,7 +23,10 @@ builder.Services.AddControllers(options =>
     })
     .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new UtcDateTimeConverter()))
     .ConfigureApiBehaviorOptions(options =>
-        options.InvalidModelStateResponseFactory = context => FieldErrors.FromModelState(context.ModelState));
+    {
+        options.InvalidModelStateResponseFactory = context => FieldErrors.FromModelState(context.ModelState);
+        options.SuppressMapClientErrors = true;
+    });
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
@@ -53,6 +56,23 @@ builder.Services
             NameClaimType = "sub",
             RoleClaimType = "role"
         };
+        options.Events = new JwtBearerEvents
+        {
+            OnChallenge = context =>
+            {
+                context.HandleResponse();
+                var hasToken = !string.IsNullOrWhiteSpace(context.Request.Headers.Authorization);
+                var message = context.AuthenticateFailure switch
+                {
+                    SecurityTokenExpiredException => "La sesión expiró. Renueva el token.",
+                    not null => "Token inválido.",
+                    _ when hasToken => "Token inválido.",
+                    _ => "Debes iniciar sesión."
+                };
+                context.Response.Headers.WWWAuthenticate = hasToken ? "Bearer error=\"invalid_token\"" : "Bearer";
+                return ErrorResponseWriter.WriteAsync(context.HttpContext, StatusCodes.Status401Unauthorized, message);
+            }
+        };
     });
 builder.Services.AddPermissionAuthorization();
 
@@ -68,6 +88,13 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.OnRejected = (context, _) =>
+    {
+        if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
+            context.HttpContext.Response.Headers.RetryAfter = ((int)Math.Ceiling(retryAfter.TotalSeconds)).ToString();
+        return new ValueTask(ErrorResponseWriter.WriteAsync(
+            context.HttpContext, StatusCodes.Status429TooManyRequests));
+    };
     options.AddPolicy("auth", context => RateLimitPartition.GetFixedWindowLimiter(
         context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
         _ => new FixedWindowRateLimiterOptions
@@ -93,6 +120,8 @@ var app = builder.Build();
 
 app.UseForwardedHeaders();
 app.UseExceptionHandler();
+app.UseStatusCodePages(context =>
+    ErrorResponseWriter.WriteAsync(context.HttpContext, context.HttpContext.Response.StatusCode));
 
 if (app.Environment.IsDevelopment())
 {

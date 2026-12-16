@@ -158,7 +158,7 @@ Cada rol tiene un nivel numérico (`level`). A mayor nivel, más autoridad. Los 
 
 - Los niveles de los roles base no se pueden cambiar y se restablecen al iniciar la API.
 - Solo se gestionan roles y usuarios de un nivel **inferior** al propio: crear, editar, bloquear, eliminar, restaurar y asignar permisos. Un rol del mismo nivel es un par y no se puede tocar, así que nadie modifica su propio rol.
-- Al crear un usuario o cambiarle el rol, el rol asignado también debe tener un nivel inferior al de quien hace la petición.
+- Al crear un usuario o cambiarle el rol, el rol asignado debe tener un nivel inferior al de quien hace la petición y **solo permisos que esa persona ya tiene**. Así nadie obtiene permisos de forma indirecta, por ejemplo creando una cuenta con un rol más poderoso e iniciando sesión con ella. Editar otros datos de un usuario sin cambiarle el rol no exige tener sus permisos.
 - Nadie otorga permisos que no tiene: al crear o editar un rol solo se pueden agregar permisos que el usuario actual ya posee. Quitar permisos sí está permitido.
 - Las violaciones de la jerarquía responden `403 Forbidden` con un mensaje que indica la regla incumplida.
 - `GET /api/roles` acepta `Sort=level` o `Sort=level,desc`.
@@ -170,7 +170,38 @@ Cada rol tiene un nivel numérico (`level`). A mayor nivel, más autoridad. Los 
 - El borrado de usuarios y roles es lógico: se registra `DeletedAt` y las consultas normales excluyen los registros eliminados.
 - Bloquear o eliminar un usuario revoca sus refresh tokens activos.
 - Las respuestas de la API serializan las fechas en UTC con formato ISO 8601 y sufijo `Z`.
-- Los errores conocidos y de validación se devuelven como `ProblemDetails`/`ValidationProblemDetails`. Los errores inesperados se registran y se responden como error interno.
+- Todos los errores se devuelven en JSON con el mismo formato. Ver [Formato de errores](#formato-de-errores).
+
+### Formato de errores
+
+Cualquier respuesta de error de la API, venga de un middleware de ASP.NET Core o del código de negocio, usa este cuerpo:
+
+```json
+{ "status": 403, "message": "No tienes el permiso requerido: users.manage.", "traceId": "0HN8..." }
+```
+
+- `message` es un texto, un arreglo de textos o, en errores de validación, un objeto con un mensaje por campo: `{ "email": "El email no es válido." }`.
+- `traceId` identifica la petición en los logs. Sirve para encontrar el error exacto cuando alguien lo reporta.
+- `detail` solo aparece en `Development` y solo en errores inesperados: incluye el tipo y el mensaje de cada excepción y el stack trace. **Fuera de `Development` nunca se envían** mensajes de Oracle, nombres de tablas o columnas, rutas ni stack traces; quedan solo en el log del servidor.
+
+| Código | Cuándo | Origen |
+|---|---|---|
+| `400` | Validación, JSON mal formado, reglas de contenido (tipo de archivo) | `ValidationFilter`, `FieldErrors`, `AppException` |
+| `401` | Sin token, token inválido o expirado; credenciales incorrectas | `JwtBearerEvents.OnChallenge`, `AuthService` |
+| `403` | Falta un permiso (indica cuál), usuario bloqueado o rol inactivo, regla de jerarquía | `JsonAuthorizationResultHandler`, `AppException` |
+| `404` | Recurso o ruta inexistente | `AppException`, `UseStatusCodePages` |
+| `405` | Método HTTP no admitido en la ruta | `UseStatusCodePages` |
+| `409` | Conflictos de negocio, registro modificado por otra operación, violación de restricciones de la base | `AppException`, `DbUpdateConcurrencyException`, `DbUpdateException` |
+| `413` | Cuerpo de la solicitud mayor al límite | `BadHttpRequestException` |
+| `415` | `Content-Type` no soportado | `UseStatusCodePages` |
+| `429` | Límite de peticiones superado; incluye el encabezado `Retry-After` | `RateLimiterOptions.OnRejected` |
+| `499` | El cliente canceló la petición; no se envía cuerpo y se registra como información | `GlobalExceptionHandler` |
+| `500` | Error inesperado: siempre `"Error interno"` | `GlobalExceptionHandler` |
+| `501` | Funcionalidad no implementada | `NotImplementedException` |
+| `503` | Base de datos no disponible (error transitorio) o servicio externo caído (circuit breaker de Cloudinary) | `DbException.IsTransient`, `RetryLimitExceededException`, `AppException` |
+| `504` | Tiempo de espera agotado | `TimeoutException` |
+
+Los servicios de `Application` no devuelven códigos HTTP: lanzan `AppException` con un mensaje para el usuario y `GlobalExceptionHandler` la traduce. Los errores inesperados (500 y 503) se registran como error, los errores del cliente que no son `AppException` (413, 409 de base de datos) como advertencia, y las `AppException` no se registran porque son respuestas esperadas.
 
 ### Archivos y fotos de perfil
 

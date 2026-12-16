@@ -21,7 +21,9 @@ public sealed class PermissionPolicyProvider(IOptions<AuthorizationOptions> opti
         {
             return new AuthorizationPolicyBuilder()
                 .RequireAuthenticatedUser()
-                .AddRequirements(new PermissionRequirement(policyName[HasPermissionAttribute.PolicyPrefix.Length..]))
+                .AddRequirements(
+                    new ActiveUserRequirement(),
+                    new PermissionRequirement(policyName[HasPermissionAttribute.PolicyPrefix.Length..]))
                 .Build();
         }
         return await base.GetPolicyAsync(policyName);
@@ -73,6 +75,7 @@ public static class PermissionAuthorizationExtensions
         services.AddSingleton<IAuthorizationPolicyProvider, PermissionPolicyProvider>();
         services.AddScoped<IAuthorizationHandler, PermissionHandler>();
         services.AddScoped<IAuthorizationHandler, ActiveUserHandler>();
+        services.AddSingleton<IAuthorizationMiddlewareResultHandler, JsonAuthorizationResultHandler>();
 
         return services;
     }
