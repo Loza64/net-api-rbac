@@ -92,6 +92,21 @@ public class ErrorResponsesApiTests : ModuleApiTestBase
         last!.Dispose();
     }
 
+    [Fact]
+    [Trait("Category", "positive")]
+    public async Task Session_refresh_has_its_own_rate_limit_separate_from_login()
+    {
+        for (var i = 0; i < 12; i++)
+        {
+            using var refresh = await PostWithRefreshCookieAsync("/api/auth/refresh", refreshToken: null);
+            Assert.Equal(HttpStatusCode.Unauthorized, refresh.StatusCode);
+        }
+
+        using var login = await Client.PostAsJsonAsync("/api/auth/login", new LoginRequest("superadmin", "TestAdmin123!"));
+
+        Assert.Equal(HttpStatusCode.OK, login.StatusCode);
+    }
+
     private static async Task AssertErrorAsync(HttpResponseMessage response, HttpStatusCode status, string message)
     {
         Assert.Equal(status, response.StatusCode);

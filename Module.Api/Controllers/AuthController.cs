@@ -26,7 +26,7 @@ public class AuthController(IAuthService auth, IProfileService profile, RefreshC
     public async Task<ActionResult<SessionResponse>> Register(RegisterRequest request, CancellationToken ct) =>
         StatusCode(StatusCodes.Status201Created, StartSession(await auth.RegisterAsync(request, ct)));
 
-    [AllowAnonymous, EnableRateLimiting("auth")]
+    [AllowAnonymous, EnableRateLimiting("session")]
     [HttpPost("refresh")]
     public async Task<ActionResult<AccessTokenResponse>> Refresh(CancellationToken ct)
     {
@@ -46,7 +46,7 @@ public class AuthController(IAuthService auth, IProfileService profile, RefreshC
         }
     }
 
-    [AllowAnonymous, EnableRateLimiting("auth")]
+    [AllowAnonymous, EnableRateLimiting("session")]
     [HttpPost("logout")]
     public async Task<IActionResult> Logout(CancellationToken ct)
     {
