@@ -69,7 +69,7 @@ public class UserService(
         await EnsureUniqueAsync(0, username, email, ct);
         var role = await GetActiveRoleAsync(request.Role.Id, ct);
         var actor = await actors.GetAsync(currentUserId, ct);
-        actor.EnsureCanManageLevel(role.Level);
+        EnsureCanAssign(actor, role);
 
         var user = new User
         {
@@ -112,8 +112,10 @@ public class UserService(
 
         await EnsureUniqueAsync(id, username, email, ct);
 
-        var role = request.Role.Id == user.RoleId ? user.Role : await GetActiveRoleAsync(request.Role.Id, ct);
-        actor.EnsureCanManageLevel(role.Level);
+        var roleChanged = request.Role.Id != user.RoleId;
+        var role = roleChanged ? await GetActiveRoleAsync(request.Role.Id, ct) : user.Role;
+        if (roleChanged)
+            EnsureCanAssign(actor, role);
         var justBlocked = request.Blocked && !user.Blocked;
 
         var photoChanged = request.Photo is not null && request.Photo.Id != user.PhotoId;
@@ -196,6 +198,12 @@ public class UserService(
 
         var parts = value.Split(',', StringSplitOptions.TrimEntries);
         return (parts[0], parts.Length == 2 && parts[1].Equals("desc", StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static void EnsureCanAssign(Actor actor, Role role)
+    {
+        actor.EnsureCanManageLevel(role.Level);
+        actor.EnsureCanGrant(role.Permissions.Select(permission => permission.Name));
     }
 
     private static void EnsureCanModify(User user, long currentUserId)

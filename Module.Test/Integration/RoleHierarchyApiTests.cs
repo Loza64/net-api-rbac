@@ -98,6 +98,40 @@ public class RoleHierarchyApiTests : ModuleApiTestBase
 
     [Fact]
     [Trait("Category", "negative")]
+    public async Task Nobody_assigns_a_role_with_permissions_they_do_not_have()
+    {
+        var (admin, _) = await CreateAdminClientAsync();
+        var permissions = await GetPermissionsAsync(Client);
+
+        using var bodegaCreated = await Client.PostAsJsonAsync("/api/roles", new CreateRoleRequest(
+            "Bodega", Permissions: [new IdRequest(permissions[PermissionNames.UploadsDelete])], Level: 20));
+        var bodega = await bodegaCreated.Content.ReadFromJsonAsync<RoleDetail>();
+
+        using var supervisorCreated = await admin.PostAsJsonAsync("/api/roles", new CreateRoleRequest(
+            "Supervisor", Permissions: [new IdRequest(permissions[PermissionNames.UsersRead])], Level: 30));
+        var supervisor = await supervisorCreated.Content.ReadFromJsonAsync<RoleDetail>();
+        using var memberCreated = await admin.PostAsJsonAsync("/api/users", NewUser(supervisor!.Id));
+        var member = await memberCreated.Content.ReadFromJsonAsync<UserDetail>();
+
+        using var puppet = await admin.PostAsJsonAsync("/api/users", NewUser(bodega!.Id));
+        using var promote = await admin.PutAsJsonAsync($"/api/users/{member!.Id}", new UpdateUserRequest(
+            member.Username, member.Name, member.Surname, false, member.Email, new IdRequest(bodega.Id)));
+
+        var registered = await RegisterAsync(CreateRegistration());
+        using var keepRole = await admin.PutAsJsonAsync($"/api/users/{registered.Data.Id}", new UpdateUserRequest(
+            registered.Data.Username, "Renamed", registered.Data.Surname, false, registered.Data.Email,
+            new IdRequest(registered.Data.Role.Id)));
+
+        Assert.Equal(HttpStatusCode.Created, bodegaCreated.StatusCode);
+        Assert.Equal(HttpStatusCode.Created, memberCreated.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, puppet.StatusCode);
+        Assert.Contains(PermissionNames.UploadsDelete, await puppet.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.Forbidden, promote.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, keepRole.StatusCode);
+    }
+
+    [Fact]
+    [Trait("Category", "negative")]
     public async Task Users_cannot_modify_themselves_and_super_admin_is_untouchable()
     {
         var (admin, adminAuth) = await CreateAdminClientAsync();
