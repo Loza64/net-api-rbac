@@ -40,34 +40,72 @@ public class AuthenticationApiTests : ModuleApiTestBase
         Assert.Equal(HttpStatusCode.OK, profileUpdate.StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, changePassword.StatusCode);
 
-        var refreshResponse = await Client.PostAsJsonAsync(
-            "/api/auth/refresh", new RefreshRequest(auth.RefreshToken));
+        using var refreshResponse = await PostWithRefreshCookieAsync("/api/auth/refresh", auth.RefreshToken);
 
         Assert.Equal(HttpStatusCode.Unauthorized, refreshResponse.StatusCode);
 
-        var loginResponse = await Client.PostAsJsonAsync(
+        using var loginResponse = await Client.PostAsJsonAsync(
             "/api/auth/login", new LoginRequest(registration.Username, "NewPassword123"));
-        var refreshed = await loginResponse.Content.ReadFromJsonAsync<AuthResponse>();
-
         Assert.Equal(HttpStatusCode.OK, loginResponse.StatusCode);
-        Assert.NotNull(refreshed);
+        var refreshed = await ReadSessionAsync(loginResponse);
 
-        var refreshAfterLogin = await Client.PostAsJsonAsync(
-            "/api/auth/refresh", new RefreshRequest(refreshed!.RefreshToken));
-        refreshed = await refreshAfterLogin.Content.ReadFromJsonAsync<AuthResponse>();
-
+        using var refreshAfterLogin = await PostWithRefreshCookieAsync("/api/auth/refresh", refreshed.RefreshToken);
         Assert.Equal(HttpStatusCode.OK, refreshAfterLogin.StatusCode);
-        Assert.NotNull(refreshed);
+        refreshed = await ReadSessionAsync(refreshAfterLogin);
 
-        var logout = await Client.PostAsJsonAsync(
-            "/api/auth/logout", new LogoutRequest(refreshed!.RefreshToken));
+        using var logout = await PostWithRefreshCookieAsync("/api/auth/logout", refreshed.RefreshToken);
 
         Assert.Equal(HttpStatusCode.NoContent, logout.StatusCode);
 
-        var reused = await Client.PostAsJsonAsync(
-            "/api/auth/refresh", new RefreshRequest(refreshed.RefreshToken));
+        using var reused = await PostWithRefreshCookieAsync("/api/auth/refresh", refreshed.RefreshToken);
 
         Assert.Equal(HttpStatusCode.Unauthorized, reused.StatusCode);
+    }
+
+    [Fact]
+    [Trait("Category", "security")]
+    public async Task Refresh_token_travels_only_in_an_http_only_cookie()
+    {
+        using var response = await Client.PostAsJsonAsync("/api/auth/signup", CreateRegistration());
+        var body = await response.Content.ReadAsStringAsync();
+        var cookie = GetRefreshCookieHeader(response)?.ToLowerInvariant();
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        Assert.DoesNotContain("refreshToken", body, StringComparison.OrdinalIgnoreCase);
+        Assert.NotNull(cookie);
+        Assert.Contains("httponly", cookie);
+        Assert.Contains("secure", cookie);
+        Assert.Contains("samesite=strict", cookie);
+        Assert.Contains("path=/api/auth", cookie);
+        Assert.Contains("expires=", cookie);
+    }
+
+    [Fact]
+    [Trait("Category", "negative")]
+    [Trait("Category", "security")]
+    public async Task Refresh_without_cookie_is_rejected_and_logout_clears_the_cookie()
+    {
+        using var refresh = await PostWithRefreshCookieAsync("/api/auth/refresh", refreshToken: null);
+        using var logout = await PostWithRefreshCookieAsync("/api/auth/logout", refreshToken: null);
+        var cleared = GetRefreshCookieHeader(logout)?.ToLowerInvariant();
+
+        Assert.Equal(HttpStatusCode.Unauthorized, refresh.StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, logout.StatusCode);
+        Assert.NotNull(cleared);
+        Assert.Contains("expires=thu, 01 jan 1970", cleared);
+    }
+
+    [Fact]
+    [Trait("Category", "negative")]
+    [Trait("Category", "security")]
+    public async Task Failed_refresh_clears_the_cookie()
+    {
+        using var response = await PostWithRefreshCookieAsync("/api/auth/refresh", "not-a-real-token");
+        var cleared = GetRefreshCookieHeader(response)?.ToLowerInvariant();
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.NotNull(cleared);
+        Assert.Contains("expires=thu, 01 jan 1970", cleared);
     }
 
     [Fact]

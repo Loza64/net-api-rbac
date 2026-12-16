@@ -148,7 +148,7 @@ public class RoleHierarchyApiTests : ModuleApiTestBase
         Assert.Equal(HttpStatusCode.Conflict, adminDeletesSuperAdmin.StatusCode);
     }
 
-    private async Task<(HttpClient Client, AuthResponse Auth)> CreateAdminClientAsync()
+    private async Task<(HttpClient Client, TestSession Auth)> CreateAdminClientAsync()
     {
         await LoginAsSuperAdminAsync();
         var roles = await GetRolesAsync(Client);
@@ -167,7 +167,7 @@ public class RoleHierarchyApiTests : ModuleApiTestBase
         using var login = await client.PostAsJsonAsync("/api/auth/login",
             new LoginRequest(request.Username, request.Password));
         Assert.Equal(HttpStatusCode.OK, login.StatusCode);
-        var auth = (await login.Content.ReadFromJsonAsync<AuthResponse>())!;
+        var auth = await ReadSessionAsync(login);
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", auth.Token);
         return (client, auth);
     }
@@ -188,6 +188,6 @@ public class RoleHierarchyApiTests : ModuleApiTestBase
         new($"user-{Guid.NewGuid():N}"[..20], $"{Guid.NewGuid():N}@example.com", "StrongPassword123",
             "Hierarchy", "Test", new IdRequest(roleId));
 
-    private static UpdateUserRequest ToUpdate(AuthResponse auth) =>
+    private static UpdateUserRequest ToUpdate(TestSession auth) =>
         new(auth.Data.Username, "Changed", auth.Data.Surname, false, auth.Data.Email, new IdRequest(auth.Data.Role.Id));
 }

@@ -24,6 +24,7 @@ public sealed class ModuleApiFactory : WebApplicationFactory<Program>
 
     public ModuleApiFactory()
     {
+        ClientOptions.HandleCookies = false;
         _connection.Open();
         var options = new DbContextOptionsBuilder<AppDbContext>()
             .UseSqlite(_connection)

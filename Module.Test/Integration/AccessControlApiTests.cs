@@ -112,10 +112,10 @@ public class AccessControlApiTests : ModuleApiTestBase
         Assert.Null(stored.LockoutUntil);
     }
 
-    private static async Task<AuthResponse> LoginAsync(HttpClient client, string username, string password)
+    private static async Task<TestSession> LoginAsync(HttpClient client, string username, string password)
     {
         using var response = await client.PostAsJsonAsync("/api/auth/login", new LoginRequest(username, password));
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        return (await response.Content.ReadFromJsonAsync<AuthResponse>())!;
+        return await ReadSessionAsync(response);
     }
 }

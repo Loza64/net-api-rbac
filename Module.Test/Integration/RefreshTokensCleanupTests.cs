@@ -21,13 +21,13 @@ public class RefreshTokensCleanupTests : ModuleApiTestBase
         var registration = CreateRegistration();
         var signup = await RegisterAsync(registration);
 
-        using (var logout = await Client.PostAsJsonAsync("/api/auth/logout", new LogoutRequest(signup.RefreshToken)))
+        using (var logout = await PostWithRefreshCookieAsync("/api/auth/logout", signup.RefreshToken))
             Assert.Equal(HttpStatusCode.NoContent, logout.StatusCode);
 
         var login = await LoginAsync(registration.Username, registration.Password);
-        using var refreshResponse = await Client.PostAsJsonAsync("/api/auth/refresh", new RefreshRequest(login.RefreshToken));
+        using var refreshResponse = await PostWithRefreshCookieAsync("/api/auth/refresh", login.RefreshToken);
         Assert.Equal(HttpStatusCode.OK, refreshResponse.StatusCode);
-        var rotated = (await refreshResponse.Content.ReadFromJsonAsync<AuthResponse>())!;
+        var rotated = await ReadSessionAsync(refreshResponse);
 
         var expiredFamily = Guid.NewGuid();
         await WithDbAsync(async db =>
@@ -52,8 +52,8 @@ public class RefreshTokensCleanupTests : ModuleApiTestBase
         Assert.Contains(remaining, t => t.Used);
         Assert.Contains(remaining, t => !t.Used && !t.Revoked);
 
-        using var reuse = await Client.PostAsJsonAsync("/api/auth/refresh", new RefreshRequest(login.RefreshToken));
-        using var afterReuse = await Client.PostAsJsonAsync("/api/auth/refresh", new RefreshRequest(rotated.RefreshToken));
+        using var reuse = await PostWithRefreshCookieAsync("/api/auth/refresh", login.RefreshToken);
+        using var afterReuse = await PostWithRefreshCookieAsync("/api/auth/refresh", rotated.RefreshToken);
         Assert.Equal(HttpStatusCode.Unauthorized, reuse.StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, afterReuse.StatusCode);
     }
@@ -70,10 +70,10 @@ public class RefreshTokensCleanupTests : ModuleApiTestBase
     private Task WithDbAsync(Func<AppDbContext, Task> action) =>
         WithDbAsync(async db => { await action(db); return true; });
 
-    private async Task<AuthResponse> LoginAsync(string username, string password)
+    private async Task<TestSession> LoginAsync(string username, string password)
     {
         using var response = await Client.PostAsJsonAsync("/api/auth/login", new LoginRequest(username, password));
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        return (await response.Content.ReadFromJsonAsync<AuthResponse>())!;
+        return await ReadSessionAsync(response);
     }
 }

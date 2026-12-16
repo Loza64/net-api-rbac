@@ -129,6 +129,9 @@ dotnet build .\Module.slnx
 - Las cuentas bloqueadas y las cuentas cuyo rol está inactivo no pueden autenticarse.
 - El token de acceso JWT dura 15 minutos por defecto. El refresh token dura 7 días por defecto, se guarda en la base de datos como hash SHA-256 y se rota al utilizarlo.
 - Los refresh tokens pertenecen a una familia. Cerrar sesión revoca la familia; reutilizar un token usado o revocado también revoca los tokens activos de esa familia.
+- **El refresh token viaja solo en una cookie**, nunca en el cuerpo de las respuestas. Login, registro y refresh responden `{ "token": "...", "data": { ...perfil } }` y envían la cookie `rbac_refresh` con `HttpOnly` (JavaScript no puede leerla), `Secure`, `SameSite=Strict` y `Path=/api/auth` (el navegador solo la manda a los endpoints de sesión). `POST /api/auth/refresh` y `POST /api/auth/logout` no reciben cuerpo: leen la cookie. Si el refresh falla o se cierra la sesión, la API borra la cookie.
+- El access token es de corta duración y el cliente debe guardarlo **solo en memoria**. Si se recarga la página, el cliente llama a `/api/auth/refresh` y recupera la sesión con la cookie. Así, un script inyectado en la página (XSS) no puede robar el refresh token.
+- Para que la cookie `SameSite=Strict` funcione, el frontend y la API deben estar en el mismo sitio. En Docker, el dashboard llama a la API por su mismo origen (`http://react-dashboard.localhost/api/...`) a través del nginx global. En desarrollo, `http://localhost:5173` y `http://localhost:3500` también son el mismo sitio. CORS permite credenciales (`AllowCredentials`) solo para los orígenes configurados.
 - `PATCH /api/auth/profile/password` recibe `currentPassword`, `newPassword` y `confirmNewPassword`; la nueva debe ser distinta de la actual. Cambiar la contraseña revoca todas las sesiones de la cuenta. Para el super admin, el cambio se realiza mediante la variable `SUPERADMIN__PASSWORD`.
 - Los endpoints de autenticación aplican un límite de 10 solicitudes por minuto por IP.
 - Tras 5 intentos fallidos de inicio de sesión, la cuenta se bloquea 15 minutos, aunque los intentos vengan de IPs distintas. Durante el bloqueo, incluso la contraseña correcta recibe el mismo error genérico. Un inicio de sesión correcto reinicia el contador.
@@ -282,7 +285,11 @@ En Docker Compose, el archivo `.env` define las variables del contenedor y Compo
 | `JWT__AUDIENCE` | Sí | Audiencia que se valida en el JWT. |
 | `JWT__KEY` | Sí | Clave de firma JWT de al menos 32 caracteres. Debe mantenerse secreta. |
 | `JWT__ACCESSTOKENMINUTES` | No | Duración del token de acceso; por defecto 15 minutos, rango permitido de 1 a 1440. |
-| `JWT__REFRESHTOKENDAYS` | No | Duración del refresh token; por defecto 7 días, rango permitido de 1 a 90. |
+| `JWT__REFRESHTOKENDAYS` | No | Duración del refresh token; por defecto 7 días, rango permitido de 1 a 90. También define la expiración de la cookie. |
+| `AUTH__REFRESHCOOKIE__NAME` | No | Nombre de la cookie del refresh token; por defecto `rbac_refresh`. |
+| `AUTH__REFRESHCOOKIE__PATH` | No | Ruta a la que el navegador envía la cookie; por defecto `/api/auth`. |
+| `AUTH__REFRESHCOOKIE__SECURE` | No | Exige HTTPS; por defecto `true`. Los navegadores también la aceptan en `http://localhost` y `http://*.localhost`. Solo ponlo en `false` si pruebas por HTTP con otro dominio. |
+| `AUTH__REFRESHCOOKIE__SAMESITE` | No | `Strict` por defecto. Usa `Lax` o `None` (este último exige `Secure`) solo si el frontend vive en otro sitio. |
 | `SUPERADMIN__EMAIL` | Sí | Email de inicio de sesión de la cuenta super admin. |
 | `SUPERADMIN__PASSWORD` | Sí | Contraseña inicial y fuente de sincronización de la contraseña del super admin. |
 | `SUPERADMIN__USERNAME` | No | Nombre de usuario inicial; por defecto `superadmin`. |

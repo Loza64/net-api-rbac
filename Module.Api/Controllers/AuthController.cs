@@ -6,34 +6,54 @@ using Module.Application.Contracts.Common;
 using Module.Application.Contracts.Profile;
 using Module.Application.Contracts.Users;
 using Module.Application.Services;
+using Module.Api.Auth;
 using Module.Api.Authorization;
+using Module.Api.Infrastructure;
+using Module.Application.Common;
 
 namespace Module.Api.Controllers;
 
 [ApiController]
 [Route("api/auth")]
-public class AuthController(IAuthService auth, IProfileService profile) : ControllerBase
+public class AuthController(IAuthService auth, IProfileService profile, RefreshCookie refreshCookie) : ControllerBase
 {
     [AllowAnonymous, EnableRateLimiting("auth")]
     [HttpPost("login")]
-    public Task<AuthResponse> Login(LoginRequest request, CancellationToken ct) =>
-        auth.LoginAsync(request, ct);
+    public async Task<SessionResponse> Login(LoginRequest request, CancellationToken ct) =>
+        StartSession(await auth.LoginAsync(request, ct));
 
     [AllowAnonymous, EnableRateLimiting("auth")]
     [HttpPost("signup")]
-    public async Task<ActionResult<AuthResponse>> Register(RegisterRequest request, CancellationToken ct) =>
-        StatusCode(StatusCodes.Status201Created, await auth.RegisterAsync(request, ct));
+    public async Task<ActionResult<SessionResponse>> Register(RegisterRequest request, CancellationToken ct) =>
+        StatusCode(StatusCodes.Status201Created, StartSession(await auth.RegisterAsync(request, ct)));
 
     [AllowAnonymous, EnableRateLimiting("auth")]
     [HttpPost("refresh")]
-    public Task<AuthResponse> Refresh(RefreshRequest request, CancellationToken ct) =>
-        auth.RefreshAsync(request, ct);
+    public async Task<ActionResult<SessionResponse>> Refresh(CancellationToken ct)
+    {
+        var refreshToken = refreshCookie.Read(Request);
+        if (refreshToken is null)
+            return EndSession(AppException.Unauthorized("No hay una sesión activa."));
+
+        try
+        {
+            return StartSession(await auth.RefreshAsync(new RefreshRequest(refreshToken), ct));
+        }
+        catch (AppException ex) when (ex.StatusCode is StatusCodes.Status401Unauthorized or StatusCodes.Status403Forbidden)
+        {
+            return EndSession(ex);
+        }
+    }
 
     [AllowAnonymous, EnableRateLimiting("auth")]
     [HttpPost("logout")]
-    public async Task<IActionResult> Logout(LogoutRequest request, CancellationToken ct)
+    public async Task<IActionResult> Logout(CancellationToken ct)
     {
-        await auth.LogoutAsync(request, ct);
+        var refreshToken = refreshCookie.Read(Request);
+        if (refreshToken is not null)
+            await auth.LogoutAsync(new LogoutRequest(refreshToken), ct);
+
+        refreshCookie.Delete(Response);
         return NoContent();
     }
 
@@ -63,5 +83,17 @@ public class AuthController(IAuthService auth, IProfileService profile) : Contro
     {
         await profile.ChangePasswordAsync(User.GetUserId(), request, ct);
         return NoContent();
+    }
+
+    private SessionResponse StartSession(AuthResponse session)
+    {
+        refreshCookie.Write(Response, session.RefreshToken);
+        return new SessionResponse(session.Token, session.Data);
+    }
+
+    private ObjectResult EndSession(AppException error)
+    {
+        refreshCookie.Delete(Response);
+        return StatusCode(error.StatusCode, new ExceptionResponse(error.StatusCode, error.Message, HttpContext.TraceIdentifier));
     }
 }

@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.IdentityModel.Tokens;
 using Scalar.AspNetCore;
+using Module.Api.Auth;
 using Module.Api.Authorization;
 using Module.Api.Infrastructure;
 using Module.Application;
@@ -35,7 +36,8 @@ builder.Services.AddCors(options =>
     options.AddPolicy("CorsPolicy", policy =>
         policy.WithOrigins(allowedOrigins)
             .AllowAnyHeader()
-            .AllowAnyMethod()));
+            .AllowAnyMethod()
+            .AllowCredentials()));
 
 var jwt = builder.Configuration.GetSection(JwtSettings.SectionName).Get<JwtSettings>() ?? throw new InvalidOperationException("Falta la sección 'Jwt' en la configuración.");
 builder.Services
@@ -75,6 +77,12 @@ builder.Services
         };
     });
 builder.Services.AddPermissionAuthorization();
+
+builder.Services.AddOptions<RefreshCookieSettings>()
+    .Bind(builder.Configuration.GetSection(RefreshCookieSettings.SectionName))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+builder.Services.AddSingleton<RefreshCookie>();
 
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
