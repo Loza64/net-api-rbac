@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text.Json.Nodes;
 using Module.Application.Contracts.Auth;
 using Module.Test.Support;
 
@@ -37,6 +38,13 @@ public abstract class ModuleApiTestBase : IDisposable
         Assert.NotNull(auth);
         Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", auth.Token);
         return auth;
+    }
+
+    protected static async Task<string> ReadErrorWithoutTraceIdAsync(HttpResponseMessage response)
+    {
+        var body = JsonNode.Parse(await response.Content.ReadAsStringAsync())!.AsObject();
+        body.Remove("traceId");
+        return body.ToJsonString();
     }
 
     protected static RegisterRequest CreateRegistration(

@@ -50,7 +50,7 @@ public class AuthSecurityApiTests : ModuleApiTestBase
 
         Assert.Equal(HttpStatusCode.Unauthorized, unknownUser.StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, wrongPassword.StatusCode);
-        Assert.Equal(await wrongPassword.Content.ReadAsStringAsync(), await unknownUser.Content.ReadAsStringAsync());
+        Assert.Equal(await ReadErrorWithoutTraceIdAsync(wrongPassword), await ReadErrorWithoutTraceIdAsync(unknownUser));
     }
 
     [Fact]

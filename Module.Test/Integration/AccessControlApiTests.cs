@@ -79,14 +79,14 @@ public class AccessControlApiTests : ModuleApiTestBase
             using var failed = await Client.PostAsJsonAsync(
                 "/api/auth/login", new LoginRequest(registration.Username, "WrongPassword123"));
             Assert.Equal(HttpStatusCode.Unauthorized, failed.StatusCode);
-            wrongPasswordBody = await failed.Content.ReadAsStringAsync();
+            wrongPasswordBody = await ReadErrorWithoutTraceIdAsync(failed);
         }
 
         using var locked = await Client.PostAsJsonAsync(
             "/api/auth/login", new LoginRequest(registration.Username, registration.Password));
 
         Assert.Equal(HttpStatusCode.Unauthorized, locked.StatusCode);
-        Assert.Equal(wrongPasswordBody, await locked.Content.ReadAsStringAsync());
+        Assert.Equal(wrongPasswordBody, await ReadErrorWithoutTraceIdAsync(locked));
     }
 
     [Fact]
