@@ -28,7 +28,7 @@ public class AuthController(IAuthService auth, IProfileService profile, RefreshC
 
     [AllowAnonymous, EnableRateLimiting("auth")]
     [HttpPost("refresh")]
-    public async Task<ActionResult<SessionResponse>> Refresh(CancellationToken ct)
+    public async Task<ActionResult<AccessTokenResponse>> Refresh(CancellationToken ct)
     {
         var refreshToken = refreshCookie.Read(Request);
         if (refreshToken is null)
@@ -36,7 +36,9 @@ public class AuthController(IAuthService auth, IProfileService profile, RefreshC
 
         try
         {
-            return StartSession(await auth.RefreshAsync(new RefreshRequest(refreshToken), ct));
+            var session = await auth.RefreshAsync(new RefreshRequest(refreshToken), ct);
+            refreshCookie.Write(Response, session.RefreshToken);
+            return new AccessTokenResponse(session.Token);
         }
         catch (AppException ex) when (ex.StatusCode is StatusCodes.Status401Unauthorized or StatusCodes.Status403Forbidden)
         {

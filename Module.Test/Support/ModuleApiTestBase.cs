@@ -51,6 +51,16 @@ public abstract class ModuleApiTestBase : IDisposable
         return new TestSession(body.Token, refreshToken!, body.Data);
     }
 
+    protected static async Task<(string Token, string RefreshToken)> ReadRefreshAsync(HttpResponseMessage response)
+    {
+        var body = await response.Content.ReadFromJsonAsync<AccessTokenResponse>();
+        Assert.NotNull(body);
+
+        var refreshToken = GetRefreshCookie(response);
+        Assert.False(string.IsNullOrWhiteSpace(refreshToken), "La respuesta no incluyó la cookie del refresh token.");
+        return (body.Token, refreshToken!);
+    }
+
     protected static string? GetRefreshCookie(HttpResponseMessage response) =>
         GetRefreshCookieHeader(response)?.Split(';')[0][(RefreshCookieName.Length + 1)..];
 

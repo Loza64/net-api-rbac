@@ -27,7 +27,7 @@ public class RefreshTokensCleanupTests : ModuleApiTestBase
         var login = await LoginAsync(registration.Username, registration.Password);
         using var refreshResponse = await PostWithRefreshCookieAsync("/api/auth/refresh", login.RefreshToken);
         Assert.Equal(HttpStatusCode.OK, refreshResponse.StatusCode);
-        var rotated = await ReadSessionAsync(refreshResponse);
+        var rotated = await ReadRefreshAsync(refreshResponse);
 
         var expiredFamily = Guid.NewGuid();
         await WithDbAsync(async db =>

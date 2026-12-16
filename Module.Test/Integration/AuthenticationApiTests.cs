@@ -51,13 +51,15 @@ public class AuthenticationApiTests : ModuleApiTestBase
 
         using var refreshAfterLogin = await PostWithRefreshCookieAsync("/api/auth/refresh", refreshed.RefreshToken);
         Assert.Equal(HttpStatusCode.OK, refreshAfterLogin.StatusCode);
-        refreshed = await ReadSessionAsync(refreshAfterLogin);
+        Assert.DoesNotContain("\"data\"", await refreshAfterLogin.Content.ReadAsStringAsync());
+        var rotated = await ReadRefreshAsync(refreshAfterLogin);
+        Assert.False(string.IsNullOrWhiteSpace(rotated.Token));
 
-        using var logout = await PostWithRefreshCookieAsync("/api/auth/logout", refreshed.RefreshToken);
+        using var logout = await PostWithRefreshCookieAsync("/api/auth/logout", rotated.RefreshToken);
 
         Assert.Equal(HttpStatusCode.NoContent, logout.StatusCode);
 
-        using var reused = await PostWithRefreshCookieAsync("/api/auth/refresh", refreshed.RefreshToken);
+        using var reused = await PostWithRefreshCookieAsync("/api/auth/refresh", rotated.RefreshToken);
 
         Assert.Equal(HttpStatusCode.Unauthorized, reused.StatusCode);
     }
