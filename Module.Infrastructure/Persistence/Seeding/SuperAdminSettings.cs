@@ -15,11 +15,11 @@ public sealed class SuperAdminSettings
 
     [Required, RegularExpression("^[a-zA-Z0-9_.-]{3,50}$",
         ErrorMessage = "El username debe tener 3-50 caracteres (letras, números, _ . -).")]
-    public string Username { get; set; } = "superadmin";
+    public string Username { get; set; } = default!;
 
     [Required, MaxLength(100)]
-    public string Name { get; set; } = "Super";
+    public string Name { get; set; } = default!;
 
     [Required, MaxLength(100)]
-    public string Surname { get; set; } = "Admin";
+    public string Surname { get; set; } = default!;
 }

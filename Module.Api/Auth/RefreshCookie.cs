@@ -8,13 +8,13 @@ public sealed class RefreshCookieSettings
 {
     public const string SectionName = "Auth:RefreshCookie";
 
-    [Required] public string Name { get; set; } = "rbac_refresh";
+    [Required] public string Name { get; set; } = default!;
 
-    [Required] public string Path { get; set; } = "/api/auth";
+    [Required] public string Path { get; set; } = default!;
 
-    public bool Secure { get; set; } = true;
+    public bool Secure { get; set; }
 
-    public SameSiteMode SameSite { get; set; } = SameSiteMode.Strict;
+    public SameSiteMode SameSite { get; set; }
 }
 
 public sealed class RefreshCookie(

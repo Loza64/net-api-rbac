@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Module.Application.Abstractions;
 using Module.Infrastructure.Auth;
+using Module.Infrastructure.Configuration;
 using Module.Infrastructure.Jobs;
 using Module.Infrastructure.Media;
 using Module.Infrastructure.Persistence;
@@ -17,20 +18,16 @@ public static class DependencyInjection
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddOptions<JwtSettings>()
-            .Bind(configuration.GetSection(JwtSettings.SectionName))
-            .ValidateDataAnnotations()
-            .ValidateOnStart();
+            .BindRequired(configuration, JwtSettings.SectionName);
         services.AddOptions<SuperAdminSettings>()
-            .Bind(configuration.GetSection(SuperAdminSettings.SectionName))
-            .ValidateDataAnnotations()
-            .ValidateOnStart();
+            .BindRequired(configuration, SuperAdminSettings.SectionName);
 
         services.AddMemoryCache();
         services.AddSingleton<IPasswordHasher, BCryptPasswordHasher>();
         services.AddSingleton<ITokenService, TokenService>();
 
         services.AddDbContext<AppDbContext>(options => options
-            .UseOracle(configuration.GetConnectionString("Default"),
+            .UseOracle(configuration.GetRequiredValue("ConnectionStrings:Default"),
                 oracle => oracle.UseOracleSQLCompatibility(OracleSQLCompatibility.DatabaseVersion19))
             .UseUpperSnakeCaseNamingConvention());
         services.AddScoped<IApplicationDbContext>(provider => provider.GetRequiredService<AppDbContext>());
@@ -39,19 +36,13 @@ public static class DependencyInjection
         services.AddScoped<IUploadUsage, EfUploadUsage>();
 
         services.AddOptions<CloudinarySettings>()
-            .Bind(configuration.GetSection(CloudinarySettings.SectionName));
+            .BindRequired(configuration, CloudinarySettings.SectionName);
         services.AddOptions<CircuitBreakerSettings>()
-            .Bind(configuration.GetSection(CircuitBreakerSettings.SectionName))
-            .ValidateDataAnnotations()
-            .ValidateOnStart();
+            .BindRequired(configuration, CircuitBreakerSettings.SectionName);
         services.AddOptions<OrphanUploadsCleanupSettings>()
-            .Bind(configuration.GetSection(OrphanUploadsCleanupSettings.SectionName))
-            .ValidateDataAnnotations()
-            .ValidateOnStart();
+            .BindRequired(configuration, OrphanUploadsCleanupSettings.SectionName);
         services.AddOptions<RefreshTokensCleanupSettings>()
-            .Bind(configuration.GetSection(RefreshTokensCleanupSettings.SectionName))
-            .ValidateDataAnnotations()
-            .ValidateOnStart();
+            .BindRequired(configuration, RefreshTokensCleanupSettings.SectionName);
 
         services.AddSingleton(provider =>
         {

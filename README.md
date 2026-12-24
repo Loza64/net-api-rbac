@@ -127,7 +127,7 @@ dotnet build .\Module.slnx
 - El nombre de usuario tiene entre 3 y 50 caracteres y admite letras, números, `_`, `.` y `-`. El email debe ser válido y tener como máximo 255 caracteres.
 - Las contraseñas deben tener entre 8 y 72 caracteres e incluir al menos una mayúscula, una minúscula y un número. Se almacenan como hash BCrypt, nunca como texto sin procesar.
 - Las cuentas bloqueadas y las cuentas cuyo rol está inactivo no pueden autenticarse.
-- El token de acceso JWT dura 15 minutos por defecto. El refresh token dura 7 días por defecto, se guarda en la base de datos como hash SHA-256 y se rota al utilizarlo.
+- El token de acceso JWT dura lo que indique `JWT__ACCESSTOKENMINUTES` (recomendado: 15 minutos) y el refresh token lo que indique `JWT__REFRESHTOKENDAYS` (recomendado: 7 días). El refresh token se guarda en la base de datos como hash SHA-256 y se rota al utilizarlo.
 - Los refresh tokens pertenecen a una familia. Cerrar sesión revoca la familia; reutilizar un token usado o revocado también revoca los tokens activos de esa familia.
 - **El refresh token viaja solo en una cookie**, nunca en el cuerpo de las respuestas. Login y registro responden `{ "token": "...", "data": { ...perfil } }`, refresh responde solo `{ "token": "..." }` (el perfil se pide con `GET /api/auth/profile`), y los tres envían la cookie `rbac_refresh` con `HttpOnly` (JavaScript no puede leerla), `Secure`, `SameSite=Strict` y `Path=/api/auth` (el navegador solo la manda a los endpoints de sesión). `POST /api/auth/refresh` y `POST /api/auth/logout` no reciben cuerpo: leen la cookie. Si el refresh falla o se cierra la sesión, la API borra la cookie.
 - El access token es de corta duración y el cliente debe guardarlo **solo en memoria**. Si se recarga la página, el cliente llama a `/api/auth/refresh` y recupera la sesión con la cookie. Así, un script inyectado en la página (XSS) no puede robar el refresh token.
@@ -220,11 +220,11 @@ Los servicios de `Application` no devuelven códigos HTTP: lanzan `AppException`
 - Cada archivo guarda quién lo subió (`UploadedById`).
 - Un archivo está **en uso** si alguna entidad lo referencia. `EfUploadUsage` lo detecta solo, leyendo del modelo de EF Core todas las claves foráneas que apuntan a `UPLOADS` (columnas como `USERS.PHOTO_ID` o tablas intermedias). Un módulo nuevo queda cubierto con solo declarar la relación.
 - `DELETE /api/uploads/{id}` responde `409` si el archivo está en uso: primero hay que quitarlo de las entidades que lo usan. El borrado de la fila y del archivo en Cloudinary va en una transacción: si Cloudinary falla, la fila no se borra.
-- El job `orphan-uploads-cleanup` (cada 15 minutos por defecto) elimina los archivos que **ninguna entidad referencia** y tienen más de 30 minutos (el margen para subir el archivo y luego guardar la entidad). Las corridas no se solapan y un fallo en un archivo no detiene los demás.
+- El job `orphan-uploads-cleanup` (cada 15 minutos con el cron recomendado) elimina los archivos que **ninguna entidad referencia** y tienen más de 30 minutos (el margen para subir el archivo y luego guardar la entidad). Las corridas no se solapan y un fallo en un archivo no detiene los demás.
 - Reemplazar un archivo en una entidad (por ejemplo, cambiar la foto de perfil) **no borra el anterior**, porque podría usarse en otro lado. Si queda sin uso, lo limpia el job.
 - Cada usuario cambia su propia foto en dos pasos: sube la imagen con `POST /api/uploads` y la asigna con `PUT /api/auth/profile/photo` enviando `{ "id": 5 }` (o junto al resto del perfil en `PATCH /api/auth/profile` como `{ "photo": { "id": 5 } }`). `DELETE /api/auth/profile/photo` la quita: la foto es opcional y queda en `null`, y el archivo sigue en la librería hasta que el job de huérfanos lo limpie. En autoservicio solo puede usar imágenes que subió él mismo. El rol `USER` nace con `uploads.create` para esto; ver o borrar los archivos de todos sigue requiriendo `uploads.read` y `uploads.delete`.
 - Desde la administración, la foto de un usuario se asigna con `{ "photo": { "id": 5 } }` al crear o actualizar el usuario, con cualquier imagen de la librería.
-- Las llamadas a Cloudinary pasan por un circuit breaker con timeout (Polly). Si Cloudinary falla repetidamente, el circuito se abre y la API responde `503` sin esperar hasta que vuelva a probar. Los errores del cliente (por ejemplo, un archivo inválido) no abren el circuito. Las subidas usan su propio timeout (`CIRCUITBREAKER__UPLOADTIMEOUTMS`, 90 s por defecto) para que un archivo grande no se corte ni abra el circuito para todos; el borrado usa `CIRCUITBREAKER__TIMEOUTMS`. El estado se consulta en `GET /api/health/circuit-breakers`, que requiere el permiso `system.read`. Para monitoreo externo (Docker, nginx, un balanceador) existe `GET /health`, público, que solo responde `Healthy` o `Unhealthy` sin exponer detalles internos.
+- Las llamadas a Cloudinary pasan por un circuit breaker con timeout (Polly). Si Cloudinary falla repetidamente, el circuito se abre y la API responde `503` sin esperar hasta que vuelva a probar. Los errores del cliente (por ejemplo, un archivo inválido) no abren el circuito. Las subidas usan su propio timeout (`CIRCUITBREAKER__UPLOADTIMEOUTMS`, recomendado 90 s) para que un archivo grande no se corte ni abra el circuito para todos; el borrado usa `CIRCUITBREAKER__TIMEOUTMS`. El estado se consulta en `GET /api/health/circuit-breakers`, que requiere el permiso `system.read`. Para monitoreo externo (Docker, nginx, un balanceador) existe `GET /health`, público, que solo responde `Healthy` o `Unhealthy` sin exponer detalles internos.
 
 ### Usar archivos en un módulo nuevo (productos, expedientes, categorías...)
 
@@ -278,42 +278,83 @@ En desarrollo local, `Module.Api\Properties\launchSettings.json` define los perf
 
 En Docker Compose, el archivo `.env` define las variables del contenedor y Compose las inyecta; la aplicación no lee `.env` directamente. El puerto de Docker está fijado en `3500` en `compose.yaml` y no se configura desde `.env`. En variables de entorno, `__` representa `:`; por ejemplo, `CONNECTIONSTRINGS__DEFAULT` equivale a `ConnectionStrings:Default`.
 
-| Variable | Requerida | Descripción |
-|---|---|---|
-| `CONNECTIONSTRINGS__DEFAULT` | Sí | Connection string de Oracle. |
-| `JWT__ISSUER` | Sí | Emisor que se valida en el JWT. |
-| `JWT__AUDIENCE` | Sí | Audiencia que se valida en el JWT. |
-| `JWT__KEY` | Sí | Clave de firma JWT de al menos 32 caracteres. Debe mantenerse secreta. |
-| `JWT__ACCESSTOKENMINUTES` | No | Duración del token de acceso; por defecto 15 minutos, rango permitido de 1 a 1440. |
-| `JWT__REFRESHTOKENDAYS` | No | Duración del refresh token; por defecto 7 días, rango permitido de 1 a 90. También define la expiración de la cookie. |
-| `AUTH__REFRESHCOOKIE__NAME` | No | Nombre de la cookie del refresh token; por defecto `rbac_refresh`. |
-| `AUTH__REFRESHCOOKIE__PATH` | No | Ruta a la que el navegador envía la cookie; por defecto `/api/auth`. |
-| `AUTH__REFRESHCOOKIE__SECURE` | No | Exige HTTPS; por defecto `true`. Los navegadores también la aceptan en `http://localhost` y `http://*.localhost`. Solo ponlo en `false` si pruebas por HTTP con otro dominio. |
-| `AUTH__REFRESHCOOKIE__SAMESITE` | No | `Strict` por defecto. Usa `Lax` o `None` (este último exige `Secure`) solo si el frontend vive en otro sitio. |
-| `SUPERADMIN__EMAIL` | Sí | Email de inicio de sesión de la cuenta super admin. |
-| `SUPERADMIN__PASSWORD` | Sí | Contraseña inicial y fuente de sincronización de la contraseña del super admin. |
-| `SUPERADMIN__USERNAME` | No | Nombre de usuario inicial; por defecto `superadmin`. |
-| `SUPERADMIN__NAME` | No | Nombre inicial; por defecto `Super`. |
-| `SUPERADMIN__SURNAME` | No | Apellido inicial; por defecto `Admin`. |
-| `CORS__ALLOWEDORIGINS__0` | No | Origen permitido para la aplicación cliente. |
-| `DATABASE__MIGRATEONSTARTUP` | No | Permite aplicar migraciones al iniciar fuera de Development si es `true`. |
-| `CLOUDINARY__CLOUDNAME`, `CLOUDINARY__APIKEY`, `CLOUDINARY__APISECRET` | Para subir archivos | Credenciales de Cloudinary. Si faltan, la API arranca igual y los endpoints de archivos responden `503`. |
-| `CLOUDINARY__FOLDER` | No | Carpeta de Cloudinary; por defecto `net-web-api`. |
-| `CIRCUITBREAKER__TIMEOUTMS` | No | Tiempo máximo de cada llamada a Cloudinary (borrado); por defecto 8000 ms. |
-| `CIRCUITBREAKER__UPLOADTIMEOUTMS` | No | Tiempo máximo de cada subida a Cloudinary; por defecto 90000 ms. Debe alcanzar para subir el archivo más grande permitido (100 MB). |
-| `CIRCUITBREAKER__ERRORTHRESHOLDPERCENTAGE` | No | Porcentaje de fallos que abre el circuito; por defecto 50. |
-| `CIRCUITBREAKER__RESETTIMEOUTMS` | No | Tiempo que el circuito queda abierto antes de volver a probar; por defecto 15000 ms. |
-| `CIRCUITBREAKER__VOLUMETHRESHOLD` | No | Mínimo de llamadas en la ventana para poder abrir el circuito; por defecto 5. |
-| `CIRCUITBREAKER__SAMPLINGDURATIONMS` | No | Ventana de muestreo de fallos; por defecto 10000 ms. |
-| `JOBS__ORPHANUPLOADSCLEANUP__ENABLED` | No | Activa el job de limpieza de uploads huérfanos; por defecto `true`. |
-| `JOBS__ORPHANUPLOADSCLEANUP__CRON` | No | Expresión cron (UTC) del job; por defecto `*/15 * * * *`. |
-| `JOBS__ORPHANUPLOADSCLEANUP__MINAGEMINUTES` | No | Antigüedad mínima para borrar un upload huérfano; por defecto 30 minutos. |
-| `JOBS__REFRESHTOKENSCLEANUP__ENABLED` | No | Activa el job que borra refresh tokens de sesiones ya terminadas; por defecto `true`. |
-| `JOBS__REFRESHTOKENSCLEANUP__CRON` | No | Expresión cron (UTC) del job; por defecto `17 3 * * *` (una vez al día). |
-| `FORWARDEDHEADERS__KNOWNNETWORKS__0` | Detrás de un proxy | Red de confianza en notación CIDR (por ejemplo `172.16.0.0/12` para redes Docker) cuyo `X-Forwarded-For` se acepta como IP real del cliente. |
-| `FORWARDEDHEADERS__KNOWNPROXIES__0` | No | IP concreta de un proxy de confianza, como alternativa a la red. |
+**Toda la configuración es obligatoria y ninguna clase tiene valores por defecto en el código.** Al arrancar, la API comprueba que cada clave exista y no esté vacía; si falta alguna, no arranca y el error lista todas las que faltan, por ejemplo:
 
-La aplicación valida la configuración JWT y las credenciales del super admin al iniciar. Si faltan el email o la contraseña del super admin, el inicio falla indicando la configuración requerida. No guardes secretos reales en el repositorio; usa User Secrets localmente y variables de entorno o un gestor de secretos en despliegues.
+```text
+Falta configuración obligatoria: Jwt:Key, Cloudinary:ApiSecret. Defínela en User Secrets (desarrollo) o como variable de entorno, por ejemplo JWT__KEY.
+```
+
+Los valores se toman de tres lugares, en este orden (cada uno reemplaza al anterior):
+
+| Fuente | Qué contiene |
+|---|---|
+| `Module.Api/appsettings.json` | **Todas las claves**, visibles en un solo archivo. Las que no son secretas llevan su valor recomendado; las secretas (`ConnectionStrings:Default`, `Jwt:Key`, `SuperAdmin:Email`, `SuperAdmin:Password` y las credenciales de Cloudinary) están **vacías** a propósito |
+| User Secrets (solo en `Development`) | Los secretos para correr la API desde Visual Studio |
+| Variables de entorno (`.env` en Docker) | Los secretos del contenedor y cualquier valor que quieras cambiar |
+
+Así, lo que corre es exactamente lo que se ve en `appsettings.json` más lo que definas encima, y un secreto que olvides no queda en blanco en silencio: la API se niega a arrancar. Para cambiar un valor no secreto (por ejemplo, la duración del token), sobrescríbelo en User Secrets o en `.env`; no hace falta tocar `appsettings.json`.
+
+#### Base de datos, JWT y super admin
+
+| Variable | Valor recomendado | Descripción |
+|---|---|---|
+| `CONNECTIONSTRINGS__DEFAULT` | `User Id=RBAC-NET;Password=...;Data Source=some-oracle:1521/ORCLCDB` | Conexión a Oracle. Host `some-oracle` en Docker y `localhost` fuera de Docker. |
+| `JWT__ISSUER` | `rbac-api` | Emisor que se valida en el JWT. |
+| `JWT__AUDIENCE` | `rbac-clients` | Audiencia que se valida en el JWT. |
+| `JWT__KEY` | Aleatorio, 32 caracteres o más | Clave de firma del JWT. Secreta. |
+| `JWT__ACCESSTOKENMINUTES` | `15` | Duración del access token (1 a 1440). |
+| `JWT__REFRESHTOKENDAYS` | `7` | Duración del refresh token y de su cookie (1 a 90). |
+| `SUPERADMIN__EMAIL` | Tu email | Email de inicio de sesión del super admin. |
+| `SUPERADMIN__PASSWORD` | 8 a 72 caracteres con mayúscula, minúscula y número | Contraseña del super admin; se sincroniza en cada arranque. |
+| `SUPERADMIN__USERNAME` | `superadmin` | Nombre de usuario (3 a 50: letras, números, `_ . -`). |
+| `SUPERADMIN__NAME` | `Super` | Nombre. |
+| `SUPERADMIN__SURNAME` | `Admin` | Apellido. |
+
+#### HTTP: CORS, proxy y cookie de sesión
+
+| Variable | Valor recomendado | Descripción |
+|---|---|---|
+| `CORS__ALLOWEDORIGINS__0` | `http://localhost:5173` | Origen permitido; agrega `__1`, `__2`... por cada frontend. Se exige al menos uno. |
+| `FORWARDEDHEADERS__KNOWNNETWORKS__0` | `172.30.0.0/16` | Red de confianza (CIDR) cuyo `X-Forwarded-For` se acepta como IP real del cliente; en Docker, la de `proxy_network`. Se exige al menos una red o un proxy. |
+| `FORWARDEDHEADERS__KNOWNPROXIES__0` | — | Alternativa: IP concreta de un proxy de confianza. Basta con definir redes o proxies. |
+| `AUTH__REFRESHCOOKIE__NAME` | `rbac_refresh` | Nombre de la cookie del refresh token. |
+| `AUTH__REFRESHCOOKIE__PATH` | `/api/auth` | Ruta a la que el navegador envía la cookie. |
+| `AUTH__REFRESHCOOKIE__SECURE` | `true` | Exige HTTPS; los navegadores la aceptan también en `http://localhost` y `http://*.localhost`. |
+| `AUTH__REFRESHCOOKIE__SAMESITE` | `Strict` | `Lax` o `None` (este último exige `Secure`) solo si el frontend vive en otro sitio. |
+
+#### Cloudinary y circuit breaker
+
+| Variable | Valor recomendado | Descripción |
+|---|---|---|
+| `CLOUDINARY__CLOUDNAME` | El de tu cuenta | Credenciales de Cloudinary (panel → Settings → API Keys). |
+| `CLOUDINARY__APIKEY` | El de tu cuenta | |
+| `CLOUDINARY__APISECRET` | El de tu cuenta | Secreto. |
+| `CLOUDINARY__FOLDER` | `net-web-api` | Carpeta donde se guardan los archivos. |
+| `CIRCUITBREAKER__TIMEOUTMS` | `8000` | Tiempo máximo de cada llamada a Cloudinary (borrado), en ms. |
+| `CIRCUITBREAKER__UPLOADTIMEOUTMS` | `90000` | Tiempo máximo de cada subida; debe alcanzar para 100 MB. |
+| `CIRCUITBREAKER__ERRORTHRESHOLDPERCENTAGE` | `50` | Porcentaje de fallos que abre el circuito. |
+| `CIRCUITBREAKER__RESETTIMEOUTMS` | `15000` | Tiempo que el circuito queda abierto antes de volver a probar. |
+| `CIRCUITBREAKER__VOLUMETHRESHOLD` | `5` | Mínimo de llamadas en la ventana para poder abrir el circuito. |
+| `CIRCUITBREAKER__SAMPLINGDURATIONMS` | `10000` | Ventana de muestreo de fallos. |
+
+#### Jobs en segundo plano
+
+| Variable | Valor recomendado | Descripción |
+|---|---|---|
+| `JOBS__ORPHANUPLOADSCLEANUP__ENABLED` | `true` | Activa la limpieza de uploads huérfanos. |
+| `JOBS__ORPHANUPLOADSCLEANUP__CRON` | `*/15 * * * *` | Cada cuánto corre (cron, UTC). |
+| `JOBS__ORPHANUPLOADSCLEANUP__MINAGEMINUTES` | `30` | Antigüedad mínima de un upload huérfano para borrarlo. |
+| `JOBS__REFRESHTOKENSCLEANUP__ENABLED` | `true` | Activa la limpieza de refresh tokens de sesiones terminadas. |
+| `JOBS__REFRESHTOKENSCLEANUP__CRON` | `17 3 * * *` | Una vez al día, 03:17 UTC. |
+
+#### Opcional
+
+| Variable | Valor | Descripción |
+|---|---|---|
+| `DATABASE__MIGRATEONSTARTUP` | `false` si no se define | Aplica migraciones al iniciar fuera de Development. Es un interruptor de despliegue, no un ajuste de la aplicación. |
+| `ASPNETCORE_ENVIRONMENT` | `Production` si no se define | Entorno de .NET; `Development` activa Scalar, User Secrets y el detalle de errores. |
+
+No guardes secretos reales en el repositorio; usa User Secrets localmente y variables de entorno o un gestor de secretos en despliegues.
 
 Para vaciar todos los secretos locales del proyecto o verificar los que quedan:
 
@@ -324,21 +365,23 @@ dotnet user-secrets list --project .\Module.Api
 
 ### Configurar User Secrets para desarrollo local
 
-`Module.Api` ya tiene configurado un `UserSecretsId`. Desde la raíz del repositorio, establece los valores de desarrollo. Usa `localhost` en la conexión Oracle porque la API se ejecuta directamente en tu máquina:
+`Module.Api` ya tiene configurado un `UserSecretsId`. Usa `localhost` en la conexión Oracle porque la API se ejecuta directamente en tu máquina.
 
-```powershell
-dotnet user-secrets set "ConnectionStrings:Default" 'User Id=RBAC-NET;Password=CAMBIA_ESTE_VALOR;Data Source=localhost:1521/ORCLCDB' --project .\Module.Api
-dotnet user-secrets set "Jwt:Issuer" "rbac-api" --project .\Module.Api
-dotnet user-secrets set "Jwt:Audience" "rbac-clients" --project .\Module.Api
-dotnet user-secrets set "Jwt:Key" "REEMPLAZA_POR_UNA_CLAVE_ALEATORIA_DE_AL_MENOS_32_CARACTERES" --project .\Module.Api
+Solo hace falta definir los **secretos**: el resto ya está en `appsettings.json`. En Visual Studio, clic derecho en `Module.Api` → **Administrar secretos de usuario**, y pega:
 
-dotnet user-secrets set "SuperAdmin:Email" "admin@example.com" --project .\Module.Api
-dotnet user-secrets set "SuperAdmin:Password" "REEMPLAZA_POR_UNA_CONTRASENA_SEGURA" --project .\Module.Api
-dotnet user-secrets set "SuperAdmin:Username" "superadmin" --project .\Module.Api
-dotnet user-secrets set "SuperAdmin:Name" "Super" --project .\Module.Api
-dotnet user-secrets set "SuperAdmin:Surname" "Admin" --project .\Module.Api
-dotnet user-secrets set "Cors:AllowedOrigins:0" "http://localhost:5173" --project .\Module.Api
+```json
+{
+  "ConnectionStrings:Default": "User Id=RBAC-NET;Password=CAMBIA_ESTE_VALOR;Data Source=localhost:1521/ORCLCDB",
+  "Jwt:Key": "REEMPLAZA_POR_UNA_CLAVE_ALEATORIA_DE_AL_MENOS_32_CARACTERES",
+  "SuperAdmin:Email": "admin@example.com",
+  "SuperAdmin:Password": "REEMPLAZA_POR_UNA_CONTRASENA_SEGURA",
+  "Cloudinary:CloudName": "CAMBIA_ESTE_VALOR",
+  "Cloudinary:ApiKey": "CAMBIA_ESTE_VALOR",
+  "Cloudinary:ApiSecret": "CAMBIA_ESTE_VALOR"
+}
 ```
+
+Agrega además cualquier clave de `appsettings.json` cuyo valor quieras cambiar en tu máquina, por ejemplo `"SuperAdmin:Username": "loza.dev"` o un segundo origen de CORS (`"Cors:AllowedOrigins:1": "http://localhost:4200"`). También puedes cargar cada clave con `dotnet user-secrets set "Clave" "valor" --project .\Module.Api`.
 
 Reemplaza los valores de ejemplo por los de tu entorno. El host de Oracle es `localhost` cuando ejecutas la API directamente en tu máquina; en Docker se usa el nombre del contenedor Oracle (`some-oracle`). El puerto no se configura en User Secrets: los perfiles locales están definidos en `launchSettings.json` (`http` en `3500`, `https` en `3600` y `3500`). Cambia allí el `applicationUrl` si necesitas otro puerto local.
 

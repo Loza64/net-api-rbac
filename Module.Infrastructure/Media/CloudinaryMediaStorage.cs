@@ -17,7 +17,7 @@ public sealed class CloudinaryMediaStorage : IMediaStorage
     public const string DestroyBreaker = "cloudinary.destroy";
 
     private readonly CloudinarySettings _settings;
-    private readonly Cloudinary? _cloudinary;
+    private readonly Cloudinary _cloudinary;
     private readonly ResilientCircuit _uploadCircuit;
     private readonly ResilientCircuit _destroyCircuit;
 
@@ -27,11 +27,8 @@ public sealed class CloudinaryMediaStorage : IMediaStorage
         CircuitBreakerRegistry breakers)
     {
         _settings = options.Value;
-        if (_settings.IsConfigured)
-        {
-            _cloudinary = new Cloudinary(new Account(_settings.CloudName, _settings.ApiKey, _settings.ApiSecret));
-            _cloudinary.Api.Secure = true;
-        }
+        _cloudinary = new Cloudinary(new Account(_settings.CloudName, _settings.ApiKey, _settings.ApiSecret));
+        _cloudinary.Api.Secure = true;
 
         _uploadCircuit = breakers.Get(UploadBreaker, breakerOptions.Value.UploadTimeoutMs);
         _destroyCircuit = breakers.Get(DestroyBreaker);
@@ -39,7 +36,7 @@ public sealed class CloudinaryMediaStorage : IMediaStorage
 
     public Task<StoredMedia> UploadAsync(FileUpload file, IReadOnlyList<string> tags, CancellationToken ct)
     {
-        var cloudinary = GetClient();
+        var cloudinary = _cloudinary;
         return _uploadCircuit.ExecuteAsync(async token =>
         {
             if (file.Content.CanSeek) file.Content.Position = 0;
@@ -88,7 +85,7 @@ public sealed class CloudinaryMediaStorage : IMediaStorage
 
     public Task DeleteAsync(string publicId, string resourceType, CancellationToken ct)
     {
-        var cloudinary = GetClient();
+        var cloudinary = _cloudinary;
         return _destroyCircuit.ExecuteAsync(async token =>
         {
             var result = await cloudinary.DestroyAsync(new DeletionParams(publicId)
@@ -101,10 +98,6 @@ public sealed class CloudinaryMediaStorage : IMediaStorage
             return true;
         }, ct);
     }
-
-    private Cloudinary GetClient() =>
-        _cloudinary ?? throw new AppException(503, "Servicio no disponible",
-            "Cloudinary no está configurado. Define Cloudinary__CloudName, Cloudinary__ApiKey y Cloudinary__ApiSecret.");
 
     private static ResourceType ResolveResourceType(string contentType) =>
         contentType.StartsWith("video/", StringComparison.OrdinalIgnoreCase) ? ResourceType.Video

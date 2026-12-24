@@ -6,7 +6,7 @@ public class RefreshTokensCleanupSettings
 {
     public const string SectionName = "Jobs:RefreshTokensCleanup";
 
-    public bool Enabled { get; set; } = true;
+    public bool Enabled { get; set; }
 
-    [Required] public string Cron { get; set; } = "17 3 * * *";
+    [Required] public string Cron { get; set; } = default!;
 }

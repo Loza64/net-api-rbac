@@ -7,6 +7,7 @@ using Module.Api.Infrastructure;
 using Module.Application;
 using Module.Infrastructure;
 using Module.Infrastructure.Auth;
+using Module.Infrastructure.Configuration;
 using Module.Infrastructure.Persistence.Seeding;
 using Scalar.AspNetCore;
 using System.Text;
@@ -30,7 +31,7 @@ builder.Services.AddControllers(options =>
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
-var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+var allowedOrigins = builder.Configuration.GetRequiredValues("Cors:AllowedOrigins");
 builder.Services.AddCors(options =>
     options.AddPolicy("CorsPolicy", policy =>
         policy.WithOrigins(allowedOrigins)
@@ -38,7 +39,7 @@ builder.Services.AddCors(options =>
             .AllowAnyMethod()
             .AllowCredentials()));
 
-var jwt = builder.Configuration.GetSection(JwtSettings.SectionName).Get<JwtSettings>() ?? throw new InvalidOperationException("Falta la sección 'Jwt' en la configuración.");
+var jwt = builder.Configuration.GetRequired<JwtSettings>(JwtSettings.SectionName);
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
@@ -78,17 +79,20 @@ builder.Services
 builder.Services.AddPermissionAuthorization();
 
 builder.Services.AddOptions<RefreshCookieSettings>()
-    .Bind(builder.Configuration.GetSection(RefreshCookieSettings.SectionName))
-    .ValidateDataAnnotations()
-    .ValidateOnStart();
+    .BindRequired(builder.Configuration, RefreshCookieSettings.SectionName);
 builder.Services.AddSingleton<RefreshCookie>();
+
+var knownNetworks = builder.Configuration.GetSection("ForwardedHeaders:KnownNetworks").Get<string[]>() ?? [];
+var knownProxies = builder.Configuration.GetSection("ForwardedHeaders:KnownProxies").Get<string[]>() ?? [];
+if (knownNetworks.Length == 0 && knownProxies.Length == 0)
+    throw RequiredConfiguration.Missing(["ForwardedHeaders:KnownNetworks:0"]);
 
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
     options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
-    foreach (var network in builder.Configuration.GetSection("ForwardedHeaders:KnownNetworks").Get<string[]>() ?? [])
+    foreach (var network in knownNetworks)
         options.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(network));
-    foreach (var proxy in builder.Configuration.GetSection("ForwardedHeaders:KnownProxies").Get<string[]>() ?? [])
+    foreach (var proxy in knownProxies)
         options.KnownProxies.Add(System.Net.IPAddress.Parse(proxy));
 });
 

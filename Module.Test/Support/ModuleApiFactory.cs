@@ -38,24 +38,10 @@ public sealed class ModuleApiFactory : WebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
-        builder.UseSetting("Jwt:Key", JwtKey);
-        builder.ConfigureAppConfiguration((_, configuration) =>
-            configuration.AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["ConnectionStrings:Default"] = _connection.ConnectionString,
-                ["Jwt:Issuer"] = "module-test",
-                ["Jwt:Audience"] = "module-test-client",
-                ["Jwt:Key"] = JwtKey,
-                ["Jwt:AccessTokenMinutes"] = "15",
-                ["Jwt:RefreshTokenDays"] = "7",
-                ["SuperAdmin:Email"] = "superadmin@module.test",
-                ["SuperAdmin:Username"] = "superadmin",
-                ["SuperAdmin:Password"] = "TestAdmin123!",
-                ["SuperAdmin:Name"] = "Test",
-                ["SuperAdmin:Surname"] = "Admin",
-                ["Jobs:OrphanUploadsCleanup:Enabled"] = "false",
-                ["Jobs:RefreshTokensCleanup:Enabled"] = "false"
-            }));
+        var settings = TestSettings();
+        foreach (var (key, value) in settings)
+            builder.UseSetting(key, value);
+        builder.ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(settings));
 
         builder.ConfigureServices(services =>
         {
@@ -84,6 +70,42 @@ public sealed class ModuleApiFactory : WebApplicationFactory<Program>
             });
         });
     }
+
+    private Dictionary<string, string?> TestSettings() => new()
+    {
+        ["ConnectionStrings:Default"] = _connection.ConnectionString,
+        ["Jwt:Issuer"] = "module-test",
+        ["Jwt:Audience"] = "module-test-client",
+        ["Jwt:Key"] = JwtKey,
+        ["Jwt:AccessTokenMinutes"] = "15",
+        ["Jwt:RefreshTokenDays"] = "7",
+        ["SuperAdmin:Email"] = "superadmin@module.test",
+        ["SuperAdmin:Username"] = "superadmin",
+        ["SuperAdmin:Password"] = "TestAdmin123!",
+        ["SuperAdmin:Name"] = "Test",
+        ["SuperAdmin:Surname"] = "Admin",
+        ["Cors:AllowedOrigins:0"] = "http://localhost:5173",
+        ["ForwardedHeaders:KnownNetworks:0"] = "172.30.0.0/16",
+        ["Auth:RefreshCookie:Name"] = "rbac_refresh",
+        ["Auth:RefreshCookie:Path"] = "/api/auth",
+        ["Auth:RefreshCookie:Secure"] = "true",
+        ["Auth:RefreshCookie:SameSite"] = "Strict",
+        ["Cloudinary:CloudName"] = "test-cloud",
+        ["Cloudinary:ApiKey"] = "test-key",
+        ["Cloudinary:ApiSecret"] = "test-secret",
+        ["Cloudinary:Folder"] = "module-test",
+        ["CircuitBreaker:TimeoutMs"] = "8000",
+        ["CircuitBreaker:UploadTimeoutMs"] = "90000",
+        ["CircuitBreaker:ErrorThresholdPercentage"] = "50",
+        ["CircuitBreaker:ResetTimeoutMs"] = "15000",
+        ["CircuitBreaker:VolumeThreshold"] = "5",
+        ["CircuitBreaker:SamplingDurationMs"] = "10000",
+        ["Jobs:OrphanUploadsCleanup:Enabled"] = "false",
+        ["Jobs:OrphanUploadsCleanup:Cron"] = "*/15 * * * *",
+        ["Jobs:OrphanUploadsCleanup:MinAgeMinutes"] = "30",
+        ["Jobs:RefreshTokensCleanup:Enabled"] = "false",
+        ["Jobs:RefreshTokensCleanup:Cron"] = "17 3 * * *"
+    };
 
     protected override void Dispose(bool disposing)
     {
