@@ -13,7 +13,6 @@ public class AuthenticationApiTests : ModuleApiTestBase
     [Fact]
     [Trait("Category", "positive")]
     [Trait("Category", "critical-path")]
-    [Trait("Category", "end-to-end")]
     [Trait("Category", "security")]
     public async Task Signup_profile_refresh_and_logout_work_end_to_end()
     {

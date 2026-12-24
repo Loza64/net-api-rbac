@@ -5,7 +5,6 @@ using Module.Application.Contracts.Common;
 using Module.Application.Contracts.Profile;
 using Module.Application.Contracts.Uploads;
 using Module.Application.Mappings;
-using Module.Domain.Constants;
 using Module.Domain.Entities;
 
 namespace Module.Application.Services;
@@ -34,9 +33,6 @@ public class ProfileService(
 
         var username = request.Username?.Trim().ToLowerInvariant() ?? user.Username;
         var email = request.Email?.Trim().ToLowerInvariant() ?? user.Email;
-
-        if (user.Role.Name == RoleNames.SuperAdmin && (username != user.Username || email != user.Email))
-            throw AppException.Conflict("El usuario y el email del super admin se definen en las variables de entorno.");
 
         if (await db.Users.AnyAsync(u => u.Id != userId && u.Email == email, ct))
             throw AppException.Conflict("El email ya está en uso.");
@@ -80,9 +76,6 @@ public class ProfileService(
     public async Task ChangePasswordAsync(long userId, ChangePasswordRequest request, CancellationToken ct)
     {
         var user = await LoadAsync(userId, ct);
-
-        if (user.Role.Name == RoleNames.SuperAdmin)
-            throw AppException.Conflict("La contraseña del super admin se define en la variable de entorno SuperAdmin__Password.");
 
         if (!hasher.Verify(request.CurrentPassword, user.Password))
             throw AppException.BadRequest("La contraseña actual es incorrecta.");

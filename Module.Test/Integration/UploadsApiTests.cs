@@ -18,7 +18,7 @@ public class UploadsApiTests : ModuleApiTestBase
 
     [Fact]
     [Trait("Category", "positive")]
-    [Trait("Category", "end-to-end")]
+    [Trait("Category", "critical-path")]
     public async Task Uploaded_image_can_be_used_as_profile_photo_and_replaced_without_deleting_the_old_one()
     {
         await LoginAsSuperAdminAsync();

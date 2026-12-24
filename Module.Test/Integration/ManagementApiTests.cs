@@ -13,7 +13,6 @@ public class ManagementApiTests : ModuleApiTestBase
     [Fact]
     [Trait("Category", "positive")]
     [Trait("Category", "critical-path")]
-    [Trait("Category", "end-to-end")]
     public async Task Super_admin_can_manage_roles_users_and_permission_catalog()
     {
         await LoginAsSuperAdminAsync();

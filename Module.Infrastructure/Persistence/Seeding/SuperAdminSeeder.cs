@@ -42,41 +42,28 @@ internal static class SuperAdminSeeder
         IApplicationDbContext db, IUnitOfWork unitOfWork, IPasswordHasher hasher,
         SuperAdminSettings settings, Role role, CancellationToken ct)
     {
+        if (await db.Users.AnyAsync(u => u.RoleId == role.Id, ct))
+            return;
+
         var email = settings.Email.Trim().ToLowerInvariant();
         var username = settings.Username.Trim().ToLowerInvariant();
 
-        var user = await db.Users.FirstOrDefaultAsync(u => u.Email == email, ct);
+        if (await db.Users.IgnoreQueryFilters().AnyAsync(u => u.Email == email, ct))
+            throw new InvalidOperationException(
+                $"No se pudo crear el super admin: el email '{email}' ya lo usa otro usuario. Cambia SuperAdmin__Email.");
+        if (await db.Users.IgnoreQueryFilters().AnyAsync(u => u.Username == username, ct))
+            throw new InvalidOperationException(
+                $"No se pudo crear el super admin: el username '{username}' ya lo usa otro usuario. Cambia SuperAdmin__Username.");
 
-        if (user is null)
+        db.Users.Add(new User
         {
-            if (await db.Users.AnyAsync(u => u.Username == username, ct))
-                throw new InvalidOperationException(
-                    $"No se pudo crear el super admin: el username '{username}' ya lo usa otro usuario. " +
-                    "Cambia SuperAdmin__Username.");
-
-            db.Users.Add(new User
-            {
-                Username = username,
-                Email = email,
-                Password = hasher.Hash(settings.Password),
-                Name = settings.Name.Trim(),
-                Surname = settings.Surname.Trim(),
-                RoleId = role.Id
-            });
-            await unitOfWork.SaveChangesAsync(ct);
-            return;
-        }
-
-        var passwordChanged = !hasher.Verify(settings.Password, user.Password);
-
-        user.RoleId = role.Id;
-        user.Blocked = false;
-        if (passwordChanged) user.Password = hasher.Hash(settings.Password);
+            Username = username,
+            Email = email,
+            Password = hasher.Hash(settings.Password),
+            Name = settings.Name.Trim(),
+            Surname = settings.Surname.Trim(),
+            RoleId = role.Id
+        });
         await unitOfWork.SaveChangesAsync(ct);
-
-        if (passwordChanged)
-            await db.RefreshTokens
-                .Where(t => t.UserId == user.Id && !t.Revoked)
-                .ExecuteUpdateAsync(set => set.SetProperty(t => t.Revoked, true), ct);
     }
 }

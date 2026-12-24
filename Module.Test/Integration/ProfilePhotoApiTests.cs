@@ -13,7 +13,7 @@ public class ProfilePhotoApiTests : ModuleApiTestBase
 {
     [Fact]
     [Trait("Category", "positive")]
-    [Trait("Category", "end-to-end")]
+    [Trait("Category", "critical-path")]
     public async Task User_uploads_an_image_and_sets_it_as_profile_photo_by_id()
     {
         var registration = await RegisterAndAuthenticateAsync();
@@ -70,7 +70,7 @@ public class ProfilePhotoApiTests : ModuleApiTestBase
 
     [Fact]
     [Trait("Category", "positive")]
-    [Trait("Category", "end-to-end")]
+    [Trait("Category", "critical-path")]
     public async Task Photo_endpoints_set_and_remove_the_photo_keeping_the_file_in_the_library()
     {
         await RegisterAndAuthenticateAsync();

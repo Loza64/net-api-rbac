@@ -21,13 +21,21 @@ Module.Api
 | `Module.Application` | Casos de uso y servicios de autenticación, perfiles, usuarios, roles y catálogo de permisos; contratos/DTOs; validadores; mapeos; paginación; e interfaces que abstraen persistencia, tokens, contraseñas y caché de permisos. |
 | `Module.Infrastructure` | Persistencia con Entity Framework Core y Oracle, configuración del modelo, implementaciones de hashing/tokens/permisos y siembra inicial de datos. |
 | `Module.Api` | Aplicación ASP.NET Core: controladores, autenticación JWT, autorización por permisos, filtro de validación, manejo de errores, OpenAPI y configuración de inicio. |
-| `Module.Test` | Pruebas unitarias e integración HTTP para validaciones, tokens, contraseñas y flujos principales de autenticación y administración. |
+| `Module.Test` | Pruebas unitarias de validaciones, tokens, contraseñas y servicios (jerarquía, refresh tokens, caché de permisos), e integración HTTP de los flujos de autenticación y administración. |
 
 Los controladores delegan en los servicios de `Application`. Estos usan interfaces del módulo, no dependen directamente de Oracle. `IApplicationDbContext` expone el acceso a entidades y `IUnitOfWork` centraliza `SaveChangesAsync` y permite ejecutar operaciones de varios pasos en una transacción. `AppDbContext` implementa ambas interfaces y se registra con el mismo ciclo de vida scoped para que cada operación comparta una única unidad de trabajo. `Infrastructure` proporciona las implementaciones y `Api` registra ambos módulos al iniciar la aplicación.
 
 ## Pruebas
 
-Las pruebas están separadas por alcance: `Unit` contiene pruebas aisladas de validadores, hashing y tokens; `Integration` verifica persistencia con SQLite y flujos HTTP completos mediante `WebApplicationFactory`. La suite de integración no requiere una instancia de Oracle. Las pruebas tienen traits xUnit para distinguir casos positivos, negativos y de integración.
+Las pruebas siguen la pirámide de pruebas: la base son pruebas unitarias rápidas y la cima, pocas pruebas de flujo completo.
+
+| Carpeta | Alcance | Qué cubre |
+|---|---|---|
+| `Unit` | Una clase aislada, sin HTTP | Validadores, hashing, tokens, uploads, errores y configuración obligatoria. |
+| `Unit/Services` | Un servicio con SQLite en memoria y dobles de prueba (`Support/UnitTestDoubles.cs`) | Jerarquía y anti-escalamiento (`Actor`, `RoleService`, `UserService`), bloqueo por intentos fallidos y rotación y reuso de refresh tokens (`AuthService`), y caché de permisos (`PermissionService`). |
+| `Integration` | La API completa en memoria con `WebApplicationFactory` y SQLite | Endpoints, autorización, formato de errores, cookies y flujos de administración. |
+
+Ninguna suite requiere Oracle. Las pruebas de extremo a extremo con navegador, nginx y Oracle reales están en el dashboard (Playwright). Las pruebas tienen traits xUnit para distinguir casos `positive`, `negative`, `boundary`, `security`, `integration` y `critical-path` (los flujos completos más importantes). Las pruebas de `PermissionService` no corren en paralelo con el resto, porque `InvalidateAll` vacía la caché de todas las instancias.
 
 Ejecuta todas las pruebas:
 
@@ -40,6 +48,7 @@ Ejecuta solo las pruebas unitarias o de integración:
 ```powershell
 dotnet test Module.Test\Module.Test.csproj --filter "FullyQualifiedName~Module.Test.Unit"
 dotnet test Module.Test\Module.Test.csproj --filter "Category=integration"
+dotnet test Module.Test\Module.Test.csproj --filter "Category=critical-path"
 ```
 
 Ejecuta las pruebas definidas en una clase. En .NET, el filtro se aplica por nombre de clase de pruebas, no por ruta del archivo:
@@ -132,7 +141,7 @@ dotnet build .\Module.slnx
 - **El refresh token viaja solo en una cookie**, nunca en el cuerpo de las respuestas. Login y registro responden `{ "token": "...", "data": { ...perfil } }`, refresh responde solo `{ "token": "..." }` (el perfil se pide con `GET /api/auth/profile`), y los tres envían la cookie `rbac_refresh` con `HttpOnly` (JavaScript no puede leerla), `Secure`, `SameSite=Strict` y `Path=/api/auth` (el navegador solo la manda a los endpoints de sesión). `POST /api/auth/refresh` y `POST /api/auth/logout` no reciben cuerpo: leen la cookie. Si el refresh falla o se cierra la sesión, la API borra la cookie.
 - El access token es de corta duración y el cliente debe guardarlo **solo en memoria**. Si se recarga la página, el cliente llama a `/api/auth/refresh` y recupera la sesión con la cookie. Así, un script inyectado en la página (XSS) no puede robar el refresh token.
 - Para que la cookie `SameSite=Strict` funcione, el frontend y la API deben estar en el mismo sitio. En Docker, el dashboard llama a la API por su mismo origen (`http://react-dashboard.localhost/api/...`) a través del nginx global. En desarrollo, `http://localhost:5173` y `http://localhost:3500` también son el mismo sitio. CORS permite credenciales (`AllowCredentials`) solo para los orígenes configurados.
-- `PATCH /api/auth/profile/password` recibe `currentPassword`, `newPassword` y `confirmNewPassword`; la nueva debe ser distinta de la actual. Cambiar la contraseña revoca todas las sesiones de la cuenta. Para el super admin, el cambio se realiza mediante la variable `SUPERADMIN__PASSWORD`.
+- `PATCH /api/auth/profile/password` recibe `currentPassword`, `newPassword` y `confirmNewPassword`; la nueva debe ser distinta de la actual. Cambiar la contraseña revoca todas las sesiones de la cuenta. Aplica también al super admin, que cambia su contraseña, usuario y email desde su perfil como cualquier otra cuenta.
 - Login y registro aplican un límite de 10 solicitudes por minuto por IP, contra la fuerza bruta. Refresh y logout tienen su propio límite de 60 por minuto por IP: el dashboard llama a refresh en cada carga de página para recuperar la sesión, y adivinar un refresh token aleatorio de 64 bytes es inviable, así que no necesitan el límite estricto.
 - Tras 5 intentos fallidos de inicio de sesión, la cuenta se bloquea 15 minutos, aunque los intentos vengan de IPs distintas. Durante el bloqueo, incluso la contraseña correcta recibe el mismo error genérico. Un inicio de sesión correcto reinicia el contador.
 - El inicio de sesión responde igual (mismo mensaje y tiempo similar) si el usuario no existe o si la contraseña es incorrecta, para no revelar qué cuentas están registradas.
@@ -305,7 +314,7 @@ Así, lo que corre es exactamente lo que se ve en `appsettings.json` más lo que
 | `JWT__ACCESSTOKENMINUTES` | `15` | Duración del access token (1 a 1440). |
 | `JWT__REFRESHTOKENDAYS` | `7` | Duración del refresh token y de su cookie (1 a 90). |
 | `SUPERADMIN__EMAIL` | Tu email | Email de inicio de sesión del super admin. |
-| `SUPERADMIN__PASSWORD` | 8 a 72 caracteres con mayúscula, minúscula y número | Contraseña del super admin; se sincroniza en cada arranque. |
+| `SUPERADMIN__PASSWORD` | 8 a 72 caracteres con mayúscula, minúscula y número | Contraseña inicial del super admin; solo se usa al crearlo. |
 | `SUPERADMIN__USERNAME` | `superadmin` | Nombre de usuario (3 a 50: letras, números, `_ . -`). |
 | `SUPERADMIN__NAME` | `Super` | Nombre. |
 | `SUPERADMIN__SURNAME` | `Admin` | Apellido. |
@@ -444,7 +453,12 @@ La API queda en `https://localhost:3600` y `http://localhost:3500`, y abre la do
 
 ## Cuenta super admin
 
-Al iniciar, el seeder garantiza que exista el rol `SUPER_ADMIN` y que tenga todos los permisos del catálogo. Busca al usuario por el email configurado en `SUPERADMIN__EMAIL`. Si no existe, crea la cuenta; si existe, la reasigna al rol super admin, la desbloquea y sincroniza la contraseña con `SUPERADMIN__PASSWORD`. Si cambia la contraseña, revoca sus refresh tokens activos. Un conflicto de nombre de usuario al crear la cuenta impide el inicio y debe resolverse cambiando `SUPERADMIN__USERNAME` o liberando ese nombre.
+Al iniciar, el seeder garantiza que exista el rol `SUPER_ADMIN` con todos los permisos del catálogo y comprueba si hay **algún usuario con ese rol**:
+
+- **Si no hay ninguno**, crea la cuenta con `SUPERADMIN__EMAIL`, `SUPERADMIN__PASSWORD`, `SUPERADMIN__USERNAME`, `SUPERADMIN__NAME` y `SUPERADMIN__SURNAME`. Si el email o el username ya los usa otra cuenta, el inicio falla con un mensaje que indica cuál cambiar.
+- **Si ya existe**, no lo modifica. La configuración solo sirve para crearlo la primera vez; después, el super admin cambia su contraseña, usuario y email desde su perfil (`PATCH /api/auth/profile` y `PATCH /api/auth/profile/password`).
+
+Por eso cambiar `SUPERADMIN__PASSWORD` o `SUPERADMIN__EMAIL` después del primer arranque no tiene efecto, y nunca se crea un segundo super admin aunque cambie el email configurado. Si pierdes el acceso a la cuenta, hay que recuperarla directamente en la base de datos: por ejemplo, quitándole el rol `SUPER_ADMIN` a esa cuenta para que el siguiente arranque cree una nueva con la configuración.
 
 ## Documentación de la API
 

@@ -26,7 +26,7 @@ Pendientes para llevar el proyecto (API + dashboard + infraestructura) a producc
 
 ## Prioridad baja
 
-- [ ] **Super admin único**: si cambia `SUPERADMIN__EMAIL`, el seeder debe quitar el rol `SUPER_ADMIN` al usuario anterior.
+- [x] **Super admin único**: el seeder solo lo crea si no existe ningún usuario con el rol `SUPER_ADMIN`.
 - [ ] **SDK del front**: `Service.restore` envía la configuración como cuerpo; el tipo `ErrorResponse` no refleja `message` como objeto o arreglo ni `traceId`.
 - [ ] **FluentValidation en español** (`ValidatorOptions.Global.LanguageManager.Culture`) y `traceId` en los errores de validación.
 - [ ] **Uploads**: verificar la firma real de imágenes y videos (hoy solo la del PDF); valorar bloquear SVG.
