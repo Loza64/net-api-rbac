@@ -5,11 +5,6 @@ using Module.Domain.Constants;
 
 namespace Module.Application.Services;
 
-public interface IActorProvider
-{
-    Task<Actor> GetAsync(long userId, CancellationToken ct);
-}
-
 public class ActorProvider(IApplicationDbContext db, IPermissionService permissions) : IActorProvider
 {
     public async Task<Actor> GetAsync(long userId, CancellationToken ct)

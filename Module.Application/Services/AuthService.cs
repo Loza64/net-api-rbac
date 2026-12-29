@@ -5,23 +5,16 @@ using Module.Application.Contracts.Auth;
 using Module.Application.Mappings;
 using Module.Domain.Constants;
 using Module.Domain.Entities;
+using System.Collections.Concurrent;
 
 namespace Module.Application.Services;
-
-public interface IAuthService
-{
-    Task<AuthResponse> LoginAsync(LoginRequest request, CancellationToken ct);
-    Task<AuthResponse> RegisterAsync(RegisterRequest request, CancellationToken ct);
-    Task<AuthResponse> RefreshAsync(RefreshRequest request, CancellationToken ct);
-    Task LogoutAsync(LogoutRequest request, CancellationToken ct);
-}
 
 public class AuthService(IApplicationDbContext db, IUnitOfWork unitOfWork, IPasswordHasher hasher, ITokenService tokens) : IAuthService
 {
     private const int MaxFailedLogins = 5;
     private static readonly TimeSpan LockoutDuration = TimeSpan.FromMinutes(15);
 
-    private static string? _dummyHash;
+    private static readonly ConcurrentDictionary<Type, string> DummyHashes = new();
 
     public async Task<AuthResponse> LoginAsync(LoginRequest request, CancellationToken ct)
     {
@@ -31,7 +24,7 @@ public class AuthService(IApplicationDbContext db, IUnitOfWork unitOfWork, IPass
             .Include(u => u.Photo)
             .FirstOrDefaultAsync(u => u.Username == username || u.Email == username, ct);
 
-        var passwordHash = user?.Password ?? (_dummyHash ??= hasher.Hash(Guid.NewGuid().ToString("N")));
+        var passwordHash = user?.Password ?? DummyHashes.GetOrAdd(hasher.GetType(), _ => hasher.Hash(Guid.NewGuid().ToString("N")));
         var validPassword = hasher.Verify(request.Password, passwordHash);
         if (user is null)
             throw AppException.Unauthorized();

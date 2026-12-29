@@ -7,11 +7,6 @@ using System.Diagnostics;
 
 namespace Module.Infrastructure.Resilience;
 
-public sealed record CircuitBreakerStats(
-    long Fires, long Successes, long Failures, long Rejects, long Timeouts, double LatencyMeanMs);
-
-public sealed record CircuitBreakerSnapshot(string Name, string State, bool Enabled, CircuitBreakerStats Stats);
-
 public sealed class ResilientCircuit
 {
     private const string UnavailableMessage =

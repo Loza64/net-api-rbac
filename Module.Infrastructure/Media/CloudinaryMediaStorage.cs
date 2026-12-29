@@ -156,5 +156,3 @@ public sealed class CloudinaryMediaStorage : IMediaStorage
             Eager: eager);
     }
 }
-
-public sealed class CloudinaryServiceException(string message) : Exception(message);

@@ -7,13 +7,6 @@ using Module.Application.Mappings;
 
 namespace Module.Application.Services;
 
-public interface IPermissionCatalogService
-{
-    Task<PagedResult<PermissionDto>> ListAsync(PermissionListQuery query, CancellationToken ct);
-    Task<PermissionDto> GetAsync(long id, CancellationToken ct);
-    Task<PermissionDto> UpdateAsync(long id, string title, CancellationToken ct);
-}
-
 public class PermissionCatalogService(IApplicationDbContext db, IUnitOfWork unitOfWork) : IPermissionCatalogService
 {
     public async Task<PagedResult<PermissionDto>> ListAsync(PermissionListQuery q, CancellationToken ct)
