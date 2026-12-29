@@ -18,14 +18,8 @@ public class AuthService(IApplicationDbContext db, IUnitOfWork unitOfWork, IPass
 
     public async Task<AuthResponse> LoginAsync(LoginRequest request, CancellationToken ct)
     {
-        var username = request.Username.TrimLower();
-        var user = await db.Users
-            .Include(u => u.Role).ThenInclude(r => r.Permissions)
-            .Include(u => u.Photo)
-            .FirstOrDefaultAsync(u => u.Username == username || u.Email == username, ct);
-
-        var passwordHash = user?.Password ?? DummyHashes.GetOrAdd(hasher.GetType(), _ => hasher.Hash(Guid.NewGuid().ToString("N")));
-        var validPassword = hasher.Verify(request.Password, passwordHash);
+        var user = await FindByUsernameOrEmailAsync(request.Username.TrimLower(), ct);
+        var validPassword = hasher.Verify(request.Password, user?.Password ?? DummyHash());
         if (user is null)
             throw AppException.Unauthorized();
 
@@ -43,6 +37,15 @@ public class AuthService(IApplicationDbContext db, IUnitOfWork unitOfWork, IPass
         await ResetFailedLoginsAsync(user, ct);
         return await IssueAsync(user, Guid.NewGuid(), ct);
     }
+
+    private Task<User?> FindByUsernameOrEmailAsync(string login, CancellationToken ct) =>
+        db.Users
+            .Include(u => u.Role).ThenInclude(r => r.Permissions)
+            .Include(u => u.Photo)
+            .FirstOrDefaultAsync(u => u.Username == login || u.Email == login, ct);
+
+    private string DummyHash() =>
+        DummyHashes.GetOrAdd(hasher.GetType(), _ => hasher.Hash(Guid.NewGuid().ToString("N")));
 
     private Task<int> RegisterFailedLoginAsync(User user, DateTime now, CancellationToken ct)
     {
@@ -101,27 +104,34 @@ public class AuthService(IApplicationDbContext db, IUnitOfWork unitOfWork, IPass
 
     public async Task<AuthResponse> RefreshAsync(RefreshRequest request, CancellationToken ct)
     {
-        var hash = tokens.HashRefreshToken(request.RefreshToken);
-        var stored = await db.RefreshTokens
-            .Include(t => t.User).ThenInclude(u => u.Role).ThenInclude(r => r.Permissions)
-            .Include(t => t.User).ThenInclude(u => u.Photo)
-            .FirstOrDefaultAsync(t => t.Token == hash, ct);
-
+        var stored = await FindRefreshTokenAsync(request.RefreshToken, ct);
         if (stored?.User is null)
-            throw AppException.Unauthorized("Refresh token inválido.");
+            throw InvalidRefreshToken();
 
         if (stored.Used || stored.Revoked)
         {
             await RevokeFamilyAsync(stored.FamilyId, ct);
-            throw AppException.Unauthorized("Refresh token inválido.");
+            throw InvalidRefreshToken();
         }
 
         if (stored.ExpiresAt <= DateTime.UtcNow)
             throw AppException.Unauthorized("Refresh token expirado.");
 
         EnsureCanAuthenticate(stored.User);
+        return await RotateAsync(stored, ct) ?? throw InvalidRefreshToken();
+    }
 
-        var response = await unitOfWork.ExecuteInTransactionAsync<AuthResponse?>(async transactionCt =>
+    private Task<RefreshToken?> FindRefreshTokenAsync(string rawToken, CancellationToken ct)
+    {
+        var hash = tokens.HashRefreshToken(rawToken);
+        return db.RefreshTokens
+            .Include(t => t.User).ThenInclude(u => u.Role).ThenInclude(r => r.Permissions)
+            .Include(t => t.User).ThenInclude(u => u.Photo)
+            .FirstOrDefaultAsync(t => t.Token == hash, ct);
+    }
+
+    private Task<AuthResponse?> RotateAsync(RefreshToken stored, CancellationToken ct) =>
+        unitOfWork.ExecuteInTransactionAsync<AuthResponse?>(async transactionCt =>
         {
             var marked = await db.RefreshTokens
                 .Where(t => t.Id == stored.Id && !t.Used)
@@ -135,9 +145,6 @@ public class AuthService(IApplicationDbContext db, IUnitOfWork unitOfWork, IPass
 
             return await IssueAsync(stored.User, stored.FamilyId, transactionCt);
         }, ct);
-
-        return response ?? throw AppException.Unauthorized("Refresh token inválido.");
-    }
 
     public async Task LogoutAsync(LogoutRequest request, CancellationToken ct)
     {
@@ -174,4 +181,6 @@ public class AuthService(IApplicationDbContext db, IUnitOfWork unitOfWork, IPass
 
         return new AuthResponse(tokens.CreateAccessToken(user), refresh.Raw, user.ToProfileResponse());
     }
+
+    private static AppException InvalidRefreshToken() => AppException.Unauthorized("Refresh token inválido.");
 }

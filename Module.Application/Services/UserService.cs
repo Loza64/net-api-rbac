@@ -47,7 +47,7 @@ public class UserService(
         var user = await db.Users.AsNoTracking().Include(u => u.Role).ThenInclude(r => r.Permissions)
                        .Include(u => u.Photo)
                        .FirstOrDefaultAsync(u => u.Id == id, ct)
-                   ?? throw AppException.NotFound("Usuario no encontrado.");
+                   ?? throw UserNotFound();
         return user.ToDetail();
     }
 
@@ -57,9 +57,8 @@ public class UserService(
         var email = request.Email.TrimLower();
 
         await db.Users.EnsureUsernameAndEmailAvailableAsync(username, email, exceptUserId: null, ct);
-        var role = await GetActiveRoleAsync(request.Role.Id, ct);
         var actor = await actors.GetAsync(currentUserId, ct);
-        EnsureCanAssign(actor, role);
+        var role = await GetAssignableRoleAsync(request.Role.Id, actor, ct);
 
         var user = new User
         {
@@ -75,10 +74,7 @@ public class UserService(
         await unitOfWork.ExecuteInTransactionAsync(async transactionCt =>
         {
             if (request.Photo is not null)
-            {
-                user.Photo = await GetPhotoAsync(request.Photo.Id, transactionCt);
-                user.PhotoId = user.Photo.Id;
-            }
+                await SetPhotoAsync(user, request.Photo.Id, transactionCt);
             db.Users.Add(user);
         }, ct);
 
@@ -91,57 +87,37 @@ public class UserService(
         var user = await db.Users.Include(u => u.Role).ThenInclude(r => r.Permissions)
                        .Include(u => u.Photo)
                        .FirstOrDefaultAsync(u => u.Id == id, ct)
-                   ?? throw AppException.NotFound("Usuario no encontrado.");
-
-        EnsureCanModify(user, currentUserId);
-        var actor = await actors.GetAsync(currentUserId, ct);
-        actor.EnsureCanManageLevel(user.Role.Level);
+                   ?? throw UserNotFound();
+        var actor = await AuthorizeChangeAsync(user, currentUserId, ct);
 
         var username = request.Username.TrimLower();
         var email = request.Email.TrimLower();
-
         await db.Users.EnsureUsernameAndEmailAvailableAsync(username, email, id, ct);
 
-        var roleChanged = request.Role.Id != user.RoleId;
-        var role = roleChanged ? await GetActiveRoleAsync(request.Role.Id, ct) : user.Role;
-        if (roleChanged)
-            EnsureCanAssign(actor, role);
+        var role = request.Role.Id == user.RoleId
+            ? user.Role
+            : await GetAssignableRoleAsync(request.Role.Id, actor, ct);
         var justBlocked = request.Blocked && !user.Blocked;
-
         var photoChanged = request.Photo is not null && request.Photo.Id != user.PhotoId;
 
         await unitOfWork.ExecuteInTransactionAsync(async transactionCt =>
         {
-            user.Username = username;
-            user.Email = email;
-            user.Name = request.Name.Trim();
-            user.Surname = request.Surname.Trim();
-            user.Blocked = request.Blocked;
-            user.RoleId = role.Id;
-            user.Role = role;
+            ApplyChanges(user, request, username, email, role);
             if (photoChanged)
-            {
-                user.Photo = await GetPhotoAsync(request.Photo!.Id, transactionCt);
-                user.PhotoId = user.Photo.Id;
-            }
-
+                await SetPhotoAsync(user, request.Photo!.Id, transactionCt);
             if (justBlocked)
                 await RevokeTokensAsync(id, transactionCt);
         }, ct);
 
         permissions.InvalidateAll();
-
         return user.ToDetail();
     }
 
     public async Task DeleteAsync(long id, long currentUserId, CancellationToken ct)
     {
         var user = await db.Users.Include(u => u.Role).FirstOrDefaultAsync(u => u.Id == id, ct)
-                   ?? throw AppException.NotFound("Usuario no encontrado.");
-
-        EnsureCanModify(user, currentUserId);
-        var actor = await actors.GetAsync(currentUserId, ct);
-        actor.EnsureCanManageLevel(user.Role.Level);
+                   ?? throw UserNotFound();
+        await AuthorizeChangeAsync(user, currentUserId, ct);
 
         await unitOfWork.ExecuteInTransactionAsync(async transactionCt =>
         {
@@ -157,13 +133,11 @@ public class UserService(
         var user = await db.Users.IgnoreQueryFilters()
                        .Include(u => u.Role)
                        .FirstOrDefaultAsync(u => u.Id == id, ct)
-                   ?? throw AppException.NotFound("Usuario no encontrado.");
+                   ?? throw UserNotFound();
         if (user.DeletedAt is null)
             return;
 
-        EnsureCanModify(user, currentUserId);
-        var actor = await actors.GetAsync(currentUserId, ct);
-        actor.EnsureCanManageLevel(user.Role.Level);
+        await AuthorizeChangeAsync(user, currentUserId, ct);
 
         await db.Users.EnsureUsernameAndEmailAvailableAsync(user.Username, user.Email, id, ct);
         user.DeletedAt = null;
@@ -180,18 +154,35 @@ public class UserService(
             _ => sort.Descending ? q.OrderByDescending(u => u.CreatedAt) : q.OrderBy(u => u.CreatedAt),
         };
 
-    private static void EnsureCanAssign(Actor actor, Role role)
-    {
-        actor.EnsureCanManageLevel(role.Level);
-        actor.EnsureCanGrant(role.Permissions.Select(permission => permission.Name));
-    }
-
-    private static void EnsureCanModify(User user, long currentUserId)
+    private async Task<Actor> AuthorizeChangeAsync(User user, long currentUserId, CancellationToken ct)
     {
         if (user.Id == currentUserId)
             throw AppException.Forbidden("No puedes modificar tu propio usuario desde la administración; usa tu perfil.");
         if (user.Role.Name == RoleNames.SuperAdmin)
             throw AppException.Conflict("El super admin está protegido y no se puede modificar.");
+
+        var actor = await actors.GetAsync(currentUserId, ct);
+        actor.EnsureCanManageLevel(user.Role.Level);
+        return actor;
+    }
+
+    private async Task<Role> GetAssignableRoleAsync(long roleId, Actor actor, CancellationToken ct)
+    {
+        var role = await GetActiveRoleAsync(roleId, ct);
+        actor.EnsureCanManageLevel(role.Level);
+        actor.EnsureCanGrant(role.Permissions.Select(permission => permission.Name));
+        return role;
+    }
+
+    private static void ApplyChanges(User user, UpdateUserRequest request, string username, string email, Role role)
+    {
+        user.Username = username;
+        user.Email = email;
+        user.Name = request.Name.Trim();
+        user.Surname = request.Surname.Trim();
+        user.Blocked = request.Blocked;
+        user.RoleId = role.Id;
+        user.Role = role;
     }
 
     private async Task<Role> GetActiveRoleAsync(long roleId, CancellationToken ct)
@@ -204,9 +195,15 @@ public class UserService(
         return role;
     }
 
-    private Task<Upload> GetPhotoAsync(long uploadId, CancellationToken ct) =>
-        uploads.GetForAttachAsync(uploadId, new UploadAttachOptions(ResourceTypes: UploadAttachOptions.Images), ct);
+    private async Task SetPhotoAsync(User user, long photoId, CancellationToken ct)
+    {
+        user.Photo = await uploads.GetForAttachAsync(
+            photoId, new UploadAttachOptions(ResourceTypes: UploadAttachOptions.Images), ct);
+        user.PhotoId = user.Photo.Id;
+    }
 
     private Task<int> RevokeTokensAsync(long userId, CancellationToken ct) =>
         db.RefreshTokens.Where(t => t.UserId == userId).RevokeAsync(ct);
+
+    private static AppException UserNotFound() => AppException.NotFound("Usuario no encontrado.");
 }

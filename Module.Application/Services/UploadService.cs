@@ -94,8 +94,25 @@ public class UploadService(
     {
         var blurhash = ComputeBlurhash(file);
         var stored = await storage.UploadAsync(file, tags, ct);
+        var upload = ToEntity(stored, file, blurhash, uploadedById);
 
-        var upload = new Upload
+        db.Uploads.Add(upload);
+        try
+        {
+            await unitOfWork.SaveChangesAsync(ct);
+        }
+        catch
+        {
+            db.Uploads.Remove(upload);
+            await TryDeleteFromStorageAsync(stored);
+            throw;
+        }
+
+        return upload;
+    }
+
+    private static Upload ToEntity(StoredMedia stored, FileUpload file, string? blurhash, long? uploadedById) =>
+        new()
         {
             UploadedById = uploadedById,
             PublicId = stored.PublicId,
@@ -117,20 +134,15 @@ public class UploadService(
             Predominant = stored.PredominantJson
         };
 
-        db.Uploads.Add(upload);
+    private async Task TryDeleteFromStorageAsync(StoredMedia stored)
+    {
         try
         {
-            await unitOfWork.SaveChangesAsync(ct);
+            await storage.DeleteAsync(stored.PublicId, stored.ResourceType, CancellationToken.None);
         }
         catch
         {
-            db.Uploads.Remove(upload);
-            try { await storage.DeleteAsync(stored.PublicId, stored.ResourceType, CancellationToken.None); }
-            catch { }
-            throw;
         }
-
-        return upload;
     }
 
     private string? ComputeBlurhash(FileUpload file)

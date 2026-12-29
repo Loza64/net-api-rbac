@@ -44,7 +44,7 @@ public class RoleService(
     {
         var role = await db.Roles.AsNoTracking().Include(r => r.Permissions)
                        .FirstOrDefaultAsync(r => r.Id == id, ct)
-                   ?? throw AppException.NotFound("Rol no encontrado.");
+                   ?? throw RoleNotFound();
         return role.ToDetail();
     }
 
@@ -54,12 +54,10 @@ public class RoleService(
         actor.EnsureCanManageLevel(request.Level);
 
         var name = request.Name.Trim();
-        EnsureNotReservedName(name);
-        if (await db.Roles.AnyAsync(r => r.Name == name, ct))
-            throw AppException.Conflict("Ya existe un rol con ese nombre.");
+        await EnsureNameAvailableAsync(name, exceptRoleId: null, ct);
 
         var role = new Role { Name = name, Level = request.Level, Active = request.Active };
-        await SyncPermissionsAsync(role, request.Permissions ?? [], actor, ct);
+        await SyncPermissionsAsync(role, request.Permissions?.Select(p => p.Id) ?? [], actor, ct);
         db.Roles.Add(role);
         await unitOfWork.SaveChangesAsync(ct);
         return role.ToDetail();
@@ -67,32 +65,21 @@ public class RoleService(
 
     public async Task<RoleDetail> UpdateAsync(long id, UpdateRoleRequest request, long currentUserId, CancellationToken ct)
     {
-        var role = await db.Roles.Include(r => r.Permissions).FirstOrDefaultAsync(r => r.Id == id, ct)
-                   ?? throw AppException.NotFound("Rol no encontrado.");
-        EnsureNotProtected(role);
-
-        var actor = await actors.GetAsync(currentUserId, ct);
-        actor.EnsureCanManageLevel(role.Level);
+        var role = await LoadEditableAsync(id, ct);
+        var actor = await AuthorizeAsync(role, currentUserId, ct);
 
         if (request.Level is { } level && level != role.Level)
-        {
-            if (RoleLevels.Fixed.ContainsKey(role.Name))
-                throw AppException.Conflict($"El rol {role.Name} es un rol base y su nivel es fijo.");
-            actor.EnsureCanManageLevel(level);
-            role.Level = level;
-        }
+            ChangeLevel(role, level, actor);
 
         var name = request.Name.Trim();
-        EnsureNotReservedName(name);
         if (RoleNames.Base.Contains(role.Name) && name != role.Name)
             throw AppException.Conflict($"El rol {role.Name} es un rol base y no se puede renombrar.");
-        if (await db.Roles.AnyAsync(r => r.Id != id && r.Name == name, ct))
-            throw AppException.Conflict("Ya existe un rol con ese nombre.");
+        await EnsureNameAvailableAsync(name, role.Id, ct);
 
         role.Name = name;
         role.Active = request.Active;
         if (request.Permissions is not null)
-            await SyncPermissionsAsync(role, request.Permissions, actor, ct);
+            await SyncPermissionsAsync(role, request.Permissions.Select(p => p.Id), actor, ct);
         await unitOfWork.SaveChangesAsync(ct);
 
         permissions.InvalidateAll();
@@ -101,14 +88,11 @@ public class RoleService(
 
     public async Task DeleteAsync(long id, long currentUserId, CancellationToken ct)
     {
-        var role = await db.Roles.FirstOrDefaultAsync(r => r.Id == id, ct)
-                   ?? throw AppException.NotFound("Rol no encontrado.");
+        var role = await db.Roles.FirstOrDefaultAsync(r => r.Id == id, ct) ?? throw RoleNotFound();
         EnsureNotProtected(role);
         if (RoleNames.Base.Contains(role.Name))
             throw AppException.Conflict($"El rol {role.Name} es un rol base y no se puede eliminar.");
-
-        var actor = await actors.GetAsync(currentUserId, ct);
-        actor.EnsureCanManageLevel(role.Level);
+        await AuthorizeAsync(role, currentUserId, ct);
 
         if (await db.Users.AnyAsync(u => u.RoleId == id, ct))
             throw AppException.Conflict("No se puede eliminar un rol que tiene usuarios asignados.");
@@ -120,13 +104,10 @@ public class RoleService(
 
     public async Task RestoreAsync(long id, long currentUserId, CancellationToken ct)
     {
-        var role = await db.Roles.IgnoreQueryFilters().FirstOrDefaultAsync(r => r.Id == id, ct)
-                   ?? throw AppException.NotFound("Rol no encontrado.");
+        var role = await db.Roles.IgnoreQueryFilters().FirstOrDefaultAsync(r => r.Id == id, ct) ?? throw RoleNotFound();
         if (role.DeletedAt is null)
             return;
-
-        var actor = await actors.GetAsync(currentUserId, ct);
-        actor.EnsureCanManageLevel(role.Level);
+        await AuthorizeAsync(role, currentUserId, ct);
 
         if (await db.Roles.AnyAsync(r => r.Id != id && r.Name == role.Name, ct))
             throw AppException.Conflict("Ya existe un rol activo con ese nombre.");
@@ -139,24 +120,52 @@ public class RoleService(
     public async Task<RoleDetail> SetPermissionsAsync(
         long id, SetRolePermissionsRequest request, long currentUserId, CancellationToken ct)
     {
-        var role = await db.Roles.Include(r => r.Permissions).FirstOrDefaultAsync(r => r.Id == id, ct)
-                   ?? throw AppException.NotFound("Rol no encontrado.");
-        EnsureNotProtected(role);
+        var role = await LoadEditableAsync(id, ct);
+        var actor = await AuthorizeAsync(role, currentUserId, ct);
 
-        var actor = await actors.GetAsync(currentUserId, ct);
-        actor.EnsureCanManageLevel(role.Level);
-
-        await SyncPermissionsAsync(role, request.PermissionIds.Select(id => new IdRequest(id)).ToList(), actor, ct);
-
+        await SyncPermissionsAsync(role, request.PermissionIds, actor, ct);
         await unitOfWork.SaveChangesAsync(ct);
+
         permissions.InvalidateAll();
         return role.ToDetail();
     }
 
-    private async Task SyncPermissionsAsync(
-        Role role, IReadOnlyList<IdRequest> permissionIds, Actor actor, CancellationToken ct)
+    private async Task<Role> LoadEditableAsync(long id, CancellationToken ct)
     {
-        var wanted = permissionIds.Select(permission => permission.Id).ToHashSet();
+        var role = await db.Roles.Include(r => r.Permissions).FirstOrDefaultAsync(r => r.Id == id, ct)
+                   ?? throw RoleNotFound();
+        EnsureNotProtected(role);
+        return role;
+    }
+
+    private async Task<Actor> AuthorizeAsync(Role role, long currentUserId, CancellationToken ct)
+    {
+        var actor = await actors.GetAsync(currentUserId, ct);
+        actor.EnsureCanManageLevel(role.Level);
+        return actor;
+    }
+
+    private static void ChangeLevel(Role role, int level, Actor actor)
+    {
+        if (RoleLevels.Fixed.ContainsKey(role.Name))
+            throw AppException.Conflict($"El rol {role.Name} es un rol base y su nivel es fijo.");
+        actor.EnsureCanManageLevel(level);
+        role.Level = level;
+    }
+
+    private async Task EnsureNameAvailableAsync(string name, long? exceptRoleId, CancellationToken ct)
+    {
+        if (string.Equals(name, RoleNames.SuperAdmin, StringComparison.OrdinalIgnoreCase))
+            throw AppException.Conflict("El nombre SuperAdmin está reservado.");
+
+        var others = exceptRoleId is { } id ? db.Roles.Where(r => r.Id != id) : db.Roles;
+        if (await others.AnyAsync(r => r.Name == name, ct))
+            throw AppException.Conflict("Ya existe un rol con ese nombre.");
+    }
+
+    private async Task SyncPermissionsAsync(Role role, IEnumerable<long> permissionIds, Actor actor, CancellationToken ct)
+    {
+        var wanted = permissionIds.ToHashSet();
         var all = await db.Permissions.Where(permission => wanted.Contains(permission.Id)).ToListAsync(ct);
         var missing = wanted.Except(all.Select(permission => permission.Id)).ToList();
         if (missing.Count > 0)
@@ -176,9 +185,5 @@ public class RoleService(
             throw AppException.Conflict("El rol SuperAdmin está protegido: siempre tiene todos los permisos y no se puede modificar.");
     }
 
-    private static void EnsureNotReservedName(string name)
-    {
-        if (string.Equals(name, RoleNames.SuperAdmin, StringComparison.OrdinalIgnoreCase))
-            throw AppException.Conflict("El nombre SuperAdmin está reservado.");
-    }
+    private static AppException RoleNotFound() => AppException.NotFound("Rol no encontrado.");
 }
