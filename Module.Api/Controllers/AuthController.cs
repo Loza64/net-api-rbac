@@ -16,17 +16,17 @@ namespace Module.Api.Controllers;
 [Route("api/auth")]
 public class AuthController(IAuthService auth, IProfileService profile, RefreshCookie refreshCookie) : ControllerBase
 {
-    [AllowAnonymous, EnableRateLimiting("auth")]
+    [AllowAnonymous, EnableRateLimiting(RateLimitPolicies.Auth)]
     [HttpPost("login")]
     public async Task<SessionResponse> Login(LoginRequest request, CancellationToken ct) =>
         StartSession(await auth.LoginAsync(request, ct));
 
-    [AllowAnonymous, EnableRateLimiting("auth")]
+    [AllowAnonymous, EnableRateLimiting(RateLimitPolicies.Auth)]
     [HttpPost("signup")]
     public async Task<ActionResult<SessionResponse>> Register(RegisterRequest request, CancellationToken ct) =>
         StatusCode(StatusCodes.Status201Created, StartSession(await auth.RegisterAsync(request, ct)));
 
-    [AllowAnonymous, EnableRateLimiting("session")]
+    [AllowAnonymous, EnableRateLimiting(RateLimitPolicies.Session)]
     [HttpPost("refresh")]
     public async Task<ActionResult<AccessTokenResponse>> Refresh(CancellationToken ct)
     {
@@ -46,7 +46,7 @@ public class AuthController(IAuthService auth, IProfileService profile, RefreshC
         }
     }
 
-    [AllowAnonymous, EnableRateLimiting("session")]
+    [AllowAnonymous, EnableRateLimiting(RateLimitPolicies.Session)]
     [HttpPost("logout")]
     public async Task<IActionResult> Logout(CancellationToken ct)
     {
