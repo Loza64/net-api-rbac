@@ -26,15 +26,15 @@ public class UserService(
 
         if (!string.IsNullOrWhiteSpace(q.Search))
         {
-            var s = q.Search.Trim().ToLowerInvariant();
+            var s = q.Search.TrimLower();
             query = query.Where(u => u.Username.ToLower().Contains(s) || u.Email.ToLower().Contains(s)
                                   || u.Name.ToLower().Contains(s) || u.Surname.ToLower().Contains(s));
         }
         if (q.Role is { } roleId) query = query.Where(u => u.RoleId == roleId);
         if (q.Blocked is { } blocked) query = query.Where(u => u.Blocked == blocked);
 
-        var (sortBy, desc) = GetSort(q.Sort, "createdAt");
-        var page = await Sort(query, sortBy, desc)
+        var sort = SortOrder.Parse(q.Sort, "createdAt");
+        var page = await Sort(query, sort)
             .ThenBy(u => u.Id)
             .Include(u => u.Role).ThenInclude(r => r.Permissions)
             .Include(u => u.Photo)
@@ -53,10 +53,10 @@ public class UserService(
 
     public async Task<UserDetail> CreateAsync(CreateUserRequest request, long currentUserId, CancellationToken ct)
     {
-        var username = request.Username.Trim().ToLowerInvariant();
-        var email = request.Email.Trim().ToLowerInvariant();
+        var username = request.Username.TrimLower();
+        var email = request.Email.TrimLower();
 
-        await EnsureUniqueAsync(0, username, email, ct);
+        await db.Users.EnsureUsernameAndEmailAvailableAsync(username, email, exceptUserId: null, ct);
         var role = await GetActiveRoleAsync(request.Role.Id, ct);
         var actor = await actors.GetAsync(currentUserId, ct);
         EnsureCanAssign(actor, role);
@@ -97,10 +97,10 @@ public class UserService(
         var actor = await actors.GetAsync(currentUserId, ct);
         actor.EnsureCanManageLevel(user.Role.Level);
 
-        var username = request.Username.Trim().ToLowerInvariant();
-        var email = request.Email.Trim().ToLowerInvariant();
+        var username = request.Username.TrimLower();
+        var email = request.Email.TrimLower();
 
-        await EnsureUniqueAsync(id, username, email, ct);
+        await db.Users.EnsureUsernameAndEmailAvailableAsync(username, email, id, ct);
 
         var roleChanged = request.Role.Id != user.RoleId;
         var role = roleChanged ? await GetActiveRoleAsync(request.Role.Id, ct) : user.Role;
@@ -165,30 +165,20 @@ public class UserService(
         var actor = await actors.GetAsync(currentUserId, ct);
         actor.EnsureCanManageLevel(user.Role.Level);
 
-        await EnsureUniqueAsync(id, user.Username, user.Email, ct);
+        await db.Users.EnsureUsernameAndEmailAvailableAsync(user.Username, user.Email, id, ct);
         user.DeletedAt = null;
         await unitOfWork.SaveChangesAsync(ct);
         permissions.InvalidateAll();
     }
 
-    private static IOrderedQueryable<User> Sort(IQueryable<User> q, string? by, bool desc) =>
-        by?.ToLowerInvariant() switch
+    private static IOrderedQueryable<User> Sort(IQueryable<User> q, SortOrder sort) =>
+        sort.By.ToLowerInvariant() switch
         {
-            "username" => desc ? q.OrderByDescending(u => u.Username) : q.OrderBy(u => u.Username),
-            "email" => desc ? q.OrderByDescending(u => u.Email) : q.OrderBy(u => u.Email),
-            "name" => desc ? q.OrderByDescending(u => u.Name) : q.OrderBy(u => u.Name),
-            _ => desc ? q.OrderByDescending(u => u.CreatedAt) : q.OrderBy(u => u.CreatedAt),
+            "username" => sort.Descending ? q.OrderByDescending(u => u.Username) : q.OrderBy(u => u.Username),
+            "email" => sort.Descending ? q.OrderByDescending(u => u.Email) : q.OrderBy(u => u.Email),
+            "name" => sort.Descending ? q.OrderByDescending(u => u.Name) : q.OrderBy(u => u.Name),
+            _ => sort.Descending ? q.OrderByDescending(u => u.CreatedAt) : q.OrderBy(u => u.CreatedAt),
         };
-
-    private static (string? By, bool Desc) GetSort(string[]? sort, string defaultSort)
-    {
-        var value = sort?.FirstOrDefault();
-        if (string.IsNullOrWhiteSpace(value))
-            return (defaultSort, false);
-
-        var parts = value.Split(',', StringSplitOptions.TrimEntries);
-        return (parts[0], parts.Length == 2 && parts[1].Equals("desc", StringComparison.OrdinalIgnoreCase));
-    }
 
     private static void EnsureCanAssign(Actor actor, Role role)
     {
@@ -202,14 +192,6 @@ public class UserService(
             throw AppException.Forbidden("No puedes modificar tu propio usuario desde la administración; usa tu perfil.");
         if (user.Role.Name == RoleNames.SuperAdmin)
             throw AppException.Conflict("El super admin está protegido y no se puede modificar.");
-    }
-
-    private async Task EnsureUniqueAsync(long excludeId, string username, string email, CancellationToken ct)
-    {
-        if (await db.Users.AnyAsync(u => u.Id != excludeId && u.Email == email, ct))
-            throw AppException.Conflict("El email ya está en uso.");
-        if (await db.Users.AnyAsync(u => u.Id != excludeId && u.Username == username, ct))
-            throw AppException.Conflict("El nombre de usuario ya está en uso.");
     }
 
     private async Task<Role> GetActiveRoleAsync(long roleId, CancellationToken ct)
@@ -226,6 +208,5 @@ public class UserService(
         uploads.GetForAttachAsync(uploadId, new UploadAttachOptions(ResourceTypes: UploadAttachOptions.Images), ct);
 
     private Task<int> RevokeTokensAsync(long userId, CancellationToken ct) =>
-        db.RefreshTokens.Where(t => t.UserId == userId && !t.Revoked)
-            .ExecuteUpdateAsync(s => s.SetProperty(t => t.Revoked, true), ct);
+        db.RefreshTokens.Where(t => t.UserId == userId).RevokeAsync(ct);
 }

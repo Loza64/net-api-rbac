@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Module.Application.Abstractions;
+using Module.Application.Common;
 using Module.Domain.Constants;
 using Module.Domain.Entities;
 
@@ -45,8 +46,8 @@ internal static class SuperAdminSeeder
         if (await db.Users.AnyAsync(u => u.RoleId == role.Id, ct))
             return;
 
-        var email = settings.Email.Trim().ToLowerInvariant();
-        var username = settings.Username.Trim().ToLowerInvariant();
+        var email = settings.Email.TrimLower();
+        var username = settings.Username.TrimLower();
 
         if (await db.Users.IgnoreQueryFilters().AnyAsync(u => u.Email == email, ct))
             throw new InvalidOperationException(

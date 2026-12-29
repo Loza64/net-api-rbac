@@ -23,17 +23,17 @@ public class RoleService(
 
         if (!string.IsNullOrWhiteSpace(q.Search))
         {
-            var s = q.Search.Trim().ToLowerInvariant();
+            var s = q.Search.TrimLower();
             query = query.Where(r => r.Name.ToLower().Contains(s));
         }
         if (q.Active is { } active) query = query.Where(r => r.Active == active);
 
-        var (sortBy, desc) = GetSort(q.Sort);
-        IOrderedQueryable<Role> ordered = sortBy.ToLowerInvariant() switch
+        var sort = SortOrder.Parse(q.Sort, "id");
+        IOrderedQueryable<Role> ordered = sort.By.ToLowerInvariant() switch
         {
-            "name" => desc ? query.OrderByDescending(r => r.Name) : query.OrderBy(r => r.Name),
-            "level" => desc ? query.OrderByDescending(r => r.Level) : query.OrderBy(r => r.Level),
-            _ => desc ? query.OrderByDescending(r => r.Id) : query.OrderBy(r => r.Id),
+            "name" => sort.Descending ? query.OrderByDescending(r => r.Name) : query.OrderBy(r => r.Name),
+            "level" => sort.Descending ? query.OrderByDescending(r => r.Level) : query.OrderBy(r => r.Level),
+            _ => sort.Descending ? query.OrderByDescending(r => r.Id) : query.OrderBy(r => r.Id),
         };
 
         var page = await ordered.ThenBy(r => r.Id).Include(r => r.Permissions).ToPagedAsync(q.Page, q.PageSize, ct);
@@ -168,16 +168,6 @@ public class RoleService(
         role.Permissions.RemoveAll(permission => !wanted.Contains(permission.Id));
         foreach (var permission in added)
             role.Permissions.Add(permission);
-    }
-
-    private static (string By, bool Desc) GetSort(string[]? sort)
-    {
-        var value = sort?.FirstOrDefault();
-        if (string.IsNullOrWhiteSpace(value))
-            return ("id", false);
-
-        var parts = value.Split(',', StringSplitOptions.TrimEntries);
-        return (parts[0], parts.Length == 2 && parts[1].Equals("desc", StringComparison.OrdinalIgnoreCase));
     }
 
     private static void EnsureNotProtected(Role role)

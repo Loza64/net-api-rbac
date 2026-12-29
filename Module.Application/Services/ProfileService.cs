@@ -22,13 +22,10 @@ public class ProfileService(
     {
         var user = await LoadAsync(userId, ct);
 
-        var username = request.Username?.Trim().ToLowerInvariant() ?? user.Username;
-        var email = request.Email?.Trim().ToLowerInvariant() ?? user.Email;
+        var username = request.Username?.TrimLower() ?? user.Username;
+        var email = request.Email?.TrimLower() ?? user.Email;
 
-        if (await db.Users.AnyAsync(u => u.Id != userId && u.Email == email, ct))
-            throw AppException.Conflict("El email ya está en uso.");
-        if (await db.Users.AnyAsync(u => u.Id != userId && u.Username == username, ct))
-            throw AppException.Conflict("El nombre de usuario ya está en uso.");
+        await db.Users.EnsureUsernameAndEmailAvailableAsync(username, email, userId, ct);
 
         await unitOfWork.ExecuteInTransactionAsync(async transactionCt =>
         {
@@ -77,9 +74,7 @@ public class ProfileService(
         await unitOfWork.ExecuteInTransactionAsync(async transactionCt =>
         {
             user.Password = hasher.Hash(request.NewPassword);
-            await db.RefreshTokens
-                .Where(t => t.UserId == userId && !t.Revoked)
-                .ExecuteUpdateAsync(s => s.SetProperty(t => t.Revoked, true), transactionCt);
+            await db.RefreshTokens.Where(t => t.UserId == userId).RevokeAsync(transactionCt);
         }, ct);
     }
 

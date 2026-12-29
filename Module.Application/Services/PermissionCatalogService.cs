@@ -15,14 +15,14 @@ public class PermissionCatalogService(IApplicationDbContext db, IUnitOfWork unit
 
         if (!string.IsNullOrWhiteSpace(q.Search))
         {
-            var s = q.Search.Trim().ToLowerInvariant();
+            var s = q.Search.TrimLower();
             query = query.Where(p => p.Name.ToLower().Contains(s) || p.Title.ToLower().Contains(s));
         }
 
-        var (sortBy, desc) = GetSort(q.Sort);
-        var ordered = sortBy.Equals("title", StringComparison.OrdinalIgnoreCase)
-            ? (desc ? query.OrderByDescending(p => p.Title) : query.OrderBy(p => p.Title))
-            : (desc ? query.OrderByDescending(p => p.Name) : query.OrderBy(p => p.Name));
+        var sort = SortOrder.Parse(q.Sort, "name");
+        var ordered = sort.Is("title")
+            ? (sort.Descending ? query.OrderByDescending(p => p.Title) : query.OrderBy(p => p.Title))
+            : (sort.Descending ? query.OrderByDescending(p => p.Name) : query.OrderBy(p => p.Name));
 
         return await ordered
             .Select(p => new PermissionDto(p.Id, p.Name, p.Title))
@@ -43,15 +43,5 @@ public class PermissionCatalogService(IApplicationDbContext db, IUnitOfWork unit
         permission.Title = title.Trim();
         await unitOfWork.SaveChangesAsync(ct);
         return permission.ToDto();
-    }
-
-    private static (string By, bool Desc) GetSort(string[]? sort)
-    {
-        var value = sort?.FirstOrDefault();
-        if (string.IsNullOrWhiteSpace(value))
-            return ("name", false);
-
-        var parts = value.Split(',', StringSplitOptions.TrimEntries);
-        return (parts[0], parts.Length == 2 && parts[1].Equals("desc", StringComparison.OrdinalIgnoreCase));
     }
 }

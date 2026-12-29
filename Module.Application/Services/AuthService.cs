@@ -18,7 +18,7 @@ public class AuthService(IApplicationDbContext db, IUnitOfWork unitOfWork, IPass
 
     public async Task<AuthResponse> LoginAsync(LoginRequest request, CancellationToken ct)
     {
-        var username = request.Username.Trim().ToLowerInvariant();
+        var username = request.Username.TrimLower();
         var user = await db.Users
             .Include(u => u.Role).ThenInclude(r => r.Permissions)
             .Include(u => u.Photo)
@@ -71,13 +71,10 @@ public class AuthService(IApplicationDbContext db, IUnitOfWork unitOfWork, IPass
 
     public async Task<AuthResponse> RegisterAsync(RegisterRequest request, CancellationToken ct)
     {
-        var username = request.Username.Trim().ToLowerInvariant();
-        var email = request.Email.Trim().ToLowerInvariant();
+        var username = request.Username.TrimLower();
+        var email = request.Email.TrimLower();
 
-        if (await db.Users.AnyAsync(u => u.Email == email, ct))
-            throw AppException.Conflict("El email ya está en uso.");
-        if (await db.Users.AnyAsync(u => u.Username == username, ct))
-            throw AppException.Conflict("El nombre de usuario ya está en uso.");
+        await db.Users.EnsureUsernameAndEmailAvailableAsync(username, email, exceptUserId: null, ct);
 
         var role = await db.Roles.Include(r => r.Permissions)
                        .FirstOrDefaultAsync(r => r.Name == RoleNames.User && r.Active, ct)
@@ -161,9 +158,7 @@ public class AuthService(IApplicationDbContext db, IUnitOfWork unitOfWork, IPass
     }
 
     private Task<int> RevokeFamilyAsync(Guid familyId, CancellationToken ct) =>
-        db.RefreshTokens
-            .Where(t => t.FamilyId == familyId && !t.Revoked)
-            .ExecuteUpdateAsync(s => s.SetProperty(t => t.Revoked, true), ct);
+        db.RefreshTokens.Where(t => t.FamilyId == familyId).RevokeAsync(ct);
 
     private async Task<AuthResponse> IssueAsync(User user, Guid familyId, CancellationToken ct)
     {
