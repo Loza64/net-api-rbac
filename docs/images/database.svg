@@ -1,0 +1,298 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1430" height="1030" viewBox="0 0 1430 1030" role="img" aria-label="Diagrama de la base de datos" xmlns:c2pa="http://c2pa.org/manifest">
+<title>Diagrama de la base de datos</title>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8b949e"/></marker><marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f85149"/></marker><marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#3fb950"/></marker><marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#58a6ff"/></marker></defs>
+<rect x="0" y="0" width="1430" height="1030" rx="14" fill="#0d1117"/>
+<text x="32" y="44" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="22" font-weight="700" fill="#e6edf3" text-anchor="start" >Base de datos</text>
+<text x="32" y="68" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#8b949e" text-anchor="start" >Oracle 19c · 6 tablas · nombres UPPER_SNAKE_CASE generados por EF Core</text>
+<circle cx="960" cy="40" r="5" fill="#58a6ff"/>
+<text x="972" y="44" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start" >Autenticación</text>
+<circle cx="1120" cy="40" r="5" fill="#bc8cff"/>
+<text x="1132" y="44" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start" >Autorización (RBAC)</text>
+<circle cx="1280" cy="40" r="5" fill="#3fb950"/>
+<text x="1292" y="44" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start" >Archivos</text>
+<path d="M518,359.0 L433.0,359.0 L433.0,161.0 L348,161.0" stroke="#8b949e" stroke-width="1.6" fill="none"/>
+<path d="M504,359.0 L518,352.0 M504,359.0 L518,359.0 M504,359.0 L518,366.0" stroke="#8b949e" stroke-width="1.6" fill="none"/>
+<circle cx="497" cy="359.0" r="4" fill="#0d1117" stroke="#8b949e" stroke-width="1.6"/>
+<line x1="355" y1="155.0" x2="355" y2="167.0" stroke="#8b949e" stroke-width="1.6"/>
+<line x1="360" y1="155.0" x2="360" y2="167.0" stroke="#8b949e" stroke-width="1.6"/>
+<rect x="399.4" y="250.0" width="67.2" height="20" rx="10" fill="#1b222c" stroke="#30363d"/>
+<text x="433.0" y="264.0" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5" font-weight="500" fill="#8b949e" text-anchor="middle" >RESTRICT</text>
+<path d="M76,429.0 L36,429.0 L36,161.0 L76,161.0" stroke="#8b949e" stroke-width="1.6" fill="none"/>
+<path d="M62,429.0 L76,422.0 M62,429.0 L76,429.0 M62,429.0 L76,436.0" stroke="#8b949e" stroke-width="1.6" fill="none"/>
+<circle cx="55" cy="429.0" r="4" fill="#0d1117" stroke="#8b949e" stroke-width="1.6"/>
+<line x1="69" y1="155.0" x2="69" y2="167.0" stroke="#8b949e" stroke-width="1.6"/>
+<line x1="64" y1="155.0" x2="64" y2="167.0" stroke="#8b949e" stroke-width="1.6"/>
+<rect x="5.599999999999998" y="285.0" width="60.800000000000004" height="20" rx="10" fill="#1b222c" stroke="#30363d"/>
+<text x="36" y="299.0" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5" font-weight="500" fill="#8b949e" text-anchor="middle" >CASCADE</text>
+<path d="M76,451.0 L36,451.0 L36,587.0 L76,587.0" stroke="#8b949e" stroke-width="1.6" fill="none"/>
+<path d="M62,451.0 L76,444.0 M62,451.0 L76,451.0 M62,451.0 L76,458.0" stroke="#8b949e" stroke-width="1.6" fill="none"/>
+<circle cx="55" cy="451.0" r="4" fill="#0d1117" stroke="#8b949e" stroke-width="1.6"/>
+<line x1="69" y1="581.0" x2="69" y2="593.0" stroke="#8b949e" stroke-width="1.6"/>
+<line x1="64" y1="581.0" x2="64" y2="593.0" stroke="#8b949e" stroke-width="1.6"/>
+<rect x="5.599999999999998" y="509.0" width="60.800000000000004" height="20" rx="10" fill="#1b222c" stroke="#30363d"/>
+<text x="36" y="523.0" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5" font-weight="500" fill="#8b949e" text-anchor="middle" >CASCADE</text>
+<path d="M1045,183.0 L959.5,183.0 L959.5,220.0 L855,220.0" stroke="#8b949e" stroke-width="1.6" fill="none"/>
+<path d="M1031,183.0 L1045,176.0 M1031,183.0 L1045,183.0 M1031,183.0 L1045,190.0" stroke="#8b949e" stroke-width="1.6" fill="none"/>
+<circle cx="1024" cy="183.0" r="4" fill="#0d1117" stroke="#8b949e" stroke-width="1.6"/>
+<line x1="862" y1="214.0" x2="862" y2="226.0" stroke="#8b949e" stroke-width="1.6"/>
+<line x1="867" y1="214.0" x2="867" y2="226.0" stroke="#8b949e" stroke-width="1.6"/>
+<rect x="931.1" y="151.0" width="60.800000000000004" height="20" rx="10" fill="#1b222c" stroke="#30363d"/>
+<text x="961.5" y="165.0" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5" font-weight="500" fill="#8b949e" text-anchor="middle" >CASCADE</text>
+<path d="M855,381.0 L912.0,381.0 L912.0,419.0 L1045,419.0" stroke="#8b949e" stroke-width="1.6" fill="none"/>
+<path d="M869,381.0 L855,374.0 M869,381.0 L855,381.0 M869,381.0 L855,388.0" stroke="#8b949e" stroke-width="1.6" fill="none"/>
+<circle cx="876" cy="381.0" r="4" fill="#0d1117" stroke="#8b949e" stroke-width="1.6"/>
+<line x1="1038" y1="413.0" x2="1038" y2="425.0" stroke="#8b949e" stroke-width="1.6"/>
+<circle cx="1029" cy="419.0" r="4" fill="#0d1117" stroke="#8b949e" stroke-width="1.6"/>
+<rect x="878.4" y="390.0" width="67.2" height="20" rx="10" fill="#1b222c" stroke="#30363d"/>
+<text x="912.0" y="404.0" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5" font-weight="500" fill="#8b949e" text-anchor="middle" >SET NULL</text>
+<rect x="76" y="112" width="272" height="198" rx="10" fill="#161b22" stroke="#30363d"/>
+<path d="M76,122 a10,10 0 0 1 10,-10 h252 a10,10 0 0 1 10,10 v26 h-272 z" fill="#bc8cff" fill-opacity="0.16"/>
+<rect x="76" y="112" width="4" height="36" fill="#bc8cff"/>
+<line x1="76" y1="148" x2="348" y2="148" stroke="#30363d"/>
+<text x="90" y="135" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="14" font-weight="700" fill="#e6edf3" text-anchor="start" >ROLES</text>
+<text x="90" y="103" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b949e" text-anchor="start" >Roles y su nivel en la jerarquía</text>
+<rect x="88" y="152" width="22" height="14" rx="3" fill="#d29922" fill-opacity="0.18" stroke="#d29922" stroke-opacity="0.55"/>
+<text x="99.0" y="162.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="8.5" font-weight="700" fill="#d29922" text-anchor="middle" >PK</text>
+<text x="134" y="163.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="600" fill="#e6edf3">ID</text>
+<text x="334" y="163.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" font-weight="400" fill="#8b949e" text-anchor="end" >NUMBER(19)</text>
+<rect x="77" y="170" width="270" height="22" fill="#1b222c"/>
+<rect x="88" y="174" width="22" height="14" rx="3" fill="#f778ba" fill-opacity="0.18" stroke="#f778ba" stroke-opacity="0.55"/>
+<text x="99.0" y="184.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="8.5" font-weight="700" fill="#f778ba" text-anchor="middle" >UQ</text>
+<text x="134" y="185.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#e6edf3">NAME</text>
+<text x="334" y="185.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" font-weight="400" fill="#8b949e" text-anchor="end" >NVARCHAR2(50)</text>
+<text x="134" y="207.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#e6edf3">LEVEL</text>
+<text x="334" y="207.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" font-weight="400" fill="#8b949e" text-anchor="end" >NUMBER(10)</text>
+<rect x="77" y="214" width="270" height="22" fill="#1b222c"/>
+<text x="134" y="229.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#e6edf3">ACTIVE</text>
+<text x="334" y="229.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" font-weight="400" fill="#8b949e" text-anchor="end" >NUMBER(1)</text>
+<text x="134" y="251.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#e6edf3">CREATED_AT</text>
+<text x="334" y="251.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" font-weight="400" fill="#8b949e" text-anchor="end" >TIMESTAMP(7)</text>
+<rect x="77" y="258" width="270" height="22" fill="#1b222c"/>
+<text x="134" y="273.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#e6edf3">UPDATED_AT</text>
+<text x="334" y="273.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" font-weight="400" fill="#8b949e" text-anchor="end" >TIMESTAMP(7)</text>
+<text x="134" y="295.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#c9d1d9">DELETED_AT<tspan fill="#6e7681">?</tspan></text>
+<text x="334" y="295.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" font-weight="400" fill="#8b949e" text-anchor="end" >TIMESTAMP(7)</text>
+<rect x="76" y="380" width="272" height="88" rx="10" fill="#161b22" stroke="#30363d"/>
+<path d="M76,390 a10,10 0 0 1 10,-10 h252 a10,10 0 0 1 10,10 v26 h-272 z" fill="#bc8cff" fill-opacity="0.16"/>
+<rect x="76" y="380" width="4" height="36" fill="#bc8cff"/>
+<line x1="76" y1="416" x2="348" y2="416" stroke="#30363d"/>
+<text x="90" y="403" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="14" font-weight="700" fill="#e6edf3" text-anchor="start" >ROLE_PERMISSIONS</text>
+<text x="90" y="371" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b949e" text-anchor="start" >Permisos de cada rol (N:M)</text>
+<rect x="88" y="420" width="18" height="14" rx="3" fill="#d29922" fill-opacity="0.18" stroke="#d29922" stroke-opacity="0.55"/>
+<text x="97.0" y="430.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="8.5" font-weight="700" fill="#d29922" text-anchor="middle" >PK</text>
+<rect x="109" y="420" width="18" height="14" rx="3" fill="#39c5cf" fill-opacity="0.18" stroke="#39c5cf" stroke-opacity="0.55"/>
+<text x="118.0" y="430.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="8.5" font-weight="700" fill="#39c5cf" text-anchor="middle" >FK</text>
+<text x="134" y="431.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="600" fill="#e6edf3">ROLE_ID</text>
+<text x="334" y="431.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" font-weight="400" fill="#8b949e" text-anchor="end" >NUMBER(19)</text>
+<rect x="77" y="438" width="270" height="22" fill="#1b222c"/>
+<rect x="88" y="442" width="18" height="14" rx="3" fill="#d29922" fill-opacity="0.18" stroke="#d29922" stroke-opacity="0.55"/>
+<text x="97.0" y="452.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="8.5" font-weight="700" fill="#d29922" text-anchor="middle" >PK</text>
+<rect x="109" y="442" width="18" height="14" rx="3" fill="#39c5cf" fill-opacity="0.18" stroke="#39c5cf" stroke-opacity="0.55"/>
+<text x="118.0" y="452.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="8.5" font-weight="700" fill="#39c5cf" text-anchor="middle" >FK</text>
+<text x="134" y="453.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="600" fill="#e6edf3">PERMISSION_ID</text>
+<text x="334" y="453.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" font-weight="400" fill="#8b949e" text-anchor="end" >NUMBER(19)</text>
+<rect x="76" y="538" width="272" height="110" rx="10" fill="#161b22" stroke="#30363d"/>
+<path d="M76,548 a10,10 0 0 1 10,-10 h252 a10,10 0 0 1 10,10 v26 h-272 z" fill="#bc8cff" fill-opacity="0.16"/>
+<rect x="76" y="538" width="4" height="36" fill="#bc8cff"/>
+<line x1="76" y1="574" x2="348" y2="574" stroke="#30363d"/>
+<text x="90" y="561" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="14" font-weight="700" fill="#e6edf3" text-anchor="start" >PERMISSIONS</text>
+<text x="90" y="529" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b949e" text-anchor="start" >Catálogo: users.read, roles.manage…</text>
+<rect x="88" y="578" width="22" height="14" rx="3" fill="#d29922" fill-opacity="0.18" stroke="#d29922" stroke-opacity="0.55"/>
+<text x="99.0" y="588.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="8.5" font-weight="700" fill="#d29922" text-anchor="middle" >PK</text>
+<text x="134" y="589.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="600" fill="#e6edf3">ID</text>
+<text x="334" y="589.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" font-weight="400" fill="#8b949e" text-anchor="end" >NUMBER(19)</text>
+<rect x="77" y="596" width="270" height="22" fill="#1b222c"/>
+<rect x="88" y="600" width="22" height="14" rx="3" fill="#f778ba" fill-opacity="0.18" stroke="#f778ba" stroke-opacity="0.55"/>
+<text x="99.0" y="610.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="8.5" font-weight="700" fill="#f778ba" text-anchor="middle" >UQ</text>
+<text x="134" y="611.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#e6edf3">NAME</text>
+<text x="334" y="611.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" font-weight="400" fill="#8b949e" text-anchor="end" >NVARCHAR2(100)</text>
+<text x="134" y="633.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#e6edf3">TITLE</text>
+<text x="334" y="633.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" font-weight="400" fill="#8b949e" text-anchor="end" >NVARCHAR2(150)</text>
+<rect x="518" y="178" width="337" height="352" rx="10" fill="#161b22" stroke="#30363d"/>
+<path d="M518,188 a10,10 0 0 1 10,-10 h317 a10,10 0 0 1 10,10 v26 h-337 z" fill="#58a6ff" fill-opacity="0.16"/>
+<rect x="518" y="178" width="4" height="36" fill="#58a6ff"/>
+<line x1="518" y1="214" x2="855" y2="214" stroke="#30363d"/>
+<text x="532" y="201" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="14" font-weight="700" fill="#e6edf3" text-anchor="start" >USERS</text>
+<text x="532" y="169" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b949e" text-anchor="start" >Cuentas, bloqueo y borrado lógico</text>
+<rect x="530" y="218" width="22" height="14" rx="3" fill="#d29922" fill-opacity="0.18" stroke="#d29922" stroke-opacity="0.55"/>
+<text x="541.0" y="228.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="8.5" font-weight="700" fill="#d29922" text-anchor="middle" >PK</text>
+<text x="576" y="229.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="600" fill="#e6edf3">ID</text>
+<text x="841" y="229.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" font-weight="400" fill="#8b949e" text-anchor="end" >NUMBER(19)</text>
+<rect x="519" y="236" width="335" height="22" fill="#1b222c"/>
+<rect x="530" y="240" width="22" height="14" rx="3" fill="#f778ba" fill-opacity="0.18" stroke="#f778ba" stroke-opacity="0.55"/>
+<text x="541.0" y="250.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="8.5" font-weight="700" fill="#f778ba" text-anchor="middle" >UQ</text>
+<text x="576" y="251.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#e6edf3">USERNAME</text>
+<text x="841" y="251.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" font-weight="400" fill="#8b949e" text-anchor="end" >NVARCHAR2(50)</text>
+<rect x="530" y="262" width="22" height="14" rx="3" fill="#f778ba" fill-opacity="0.18" stroke="#f778ba" stroke-opacity="0.55"/>
+<text x="541.0" y="272.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="8.5" font-weight="700" fill="#f778ba" text-anchor="middle" >UQ</text>
+<text x="576" y="273.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#e6edf3">EMAIL</text>
+<text x="841" y="273.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" font-weight="400" fill="#8b949e" text-anchor="end" >NVARCHAR2(255)</text>
+<rect x="519" y="280" width="335" height="22" fill="#1b222c"/>
+<text x="576" y="295.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#e6edf3">PASSWORD</text>
+<text x="841" y="295.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" font-weight="400" fill="#8b949e" text-anchor="end" >NVARCHAR2(100)</text>
+<text x="576" y="317.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#e6edf3">NAME</text>
+<text x="841" y="317.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" font-weight="400" fill="#8b949e" text-anchor="end" >NVARCHAR2(100)</text>
+<rect x="519" y="324" width="335" height="22" fill="#1b222c"/>
+<text x="576" y="339.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#e6edf3">SURNAME</text>
+<text x="841" y="339.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" font-weight="400" fill="#8b949e" text-anchor="end" >NVARCHAR2(100)</text>
+<rect x="530" y="350" width="22" height="14" rx="3" fill="#39c5cf" fill-opacity="0.18" stroke="#39c5cf" stroke-opacity="0.55"/>
+<text x="541.0" y="360.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="8.5" font-weight="700" fill="#39c5cf" text-anchor="middle" >FK</text>
+<text x="576" y="361.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#e6edf3">ROLE_ID</text>
+<text x="841" y="361.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" font-weight="400" fill="#8b949e" text-anchor="end" >NUMBER(19)</text>
+<rect x="519" y="368" width="335" height="22" fill="#1b222c"/>
+<rect x="530" y="372" width="22" height="14" rx="3" fill="#39c5cf" fill-opacity="0.18" stroke="#39c5cf" stroke-opacity="0.55"/>
+<text x="541.0" y="382.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="8.5" font-weight="700" fill="#39c5cf" text-anchor="middle" >FK</text>
+<text x="576" y="383.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#c9d1d9">PHOTO_ID<tspan fill="#6e7681">?</tspan></text>
+<text x="841" y="383.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" font-weight="400" fill="#8b949e" text-anchor="end" >NUMBER(19)</text>
+<text x="576" y="405.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#e6edf3">BLOCKED</text>
+<text x="841" y="405.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" font-weight="400" fill="#8b949e" text-anchor="end" >NUMBER(1)</text>
+<rect x="519" y="412" width="335" height="22" fill="#1b222c"/>
+<text x="576" y="427.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#e6edf3">FAILED_LOGIN_COUNT</text>
+<text x="841" y="427.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" font-weight="400" fill="#8b949e" text-anchor="end" >NUMBER(10)</text>
+<text x="576" y="449.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#c9d1d9">LOCKOUT_UNTIL<tspan fill="#6e7681">?</tspan></text>
+<text x="841" y="449.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" font-weight="400" fill="#8b949e" text-anchor="end" >TIMESTAMP(7)</text>
+<rect x="519" y="456" width="335" height="22" fill="#1b222c"/>
+<text x="576" y="471.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#e6edf3">CREATED_AT</text>
+<text x="841" y="471.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" font-weight="400" fill="#8b949e" text-anchor="end" >TIMESTAMP(7)</text>
+<text x="576" y="493.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#e6edf3">UPDATED_AT</text>
+<text x="841" y="493.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" font-weight="400" fill="#8b949e" text-anchor="end" >TIMESTAMP(7)</text>
+<rect x="519" y="500" width="335" height="22" fill="#1b222c"/>
+<text x="576" y="515.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#c9d1d9">DELETED_AT<tspan fill="#6e7681">?</tspan></text>
+<text x="841" y="515.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" font-weight="400" fill="#8b949e" text-anchor="end" >TIMESTAMP(7)</text>
+<rect x="1045" y="112" width="337" height="198" rx="10" fill="#161b22" stroke="#30363d"/>
+<path d="M1045,122 a10,10 0 0 1 10,-10 h317 a10,10 0 0 1 10,10 v26 h-337 z" fill="#58a6ff" fill-opacity="0.16"/>
+<rect x="1045" y="112" width="4" height="36" fill="#58a6ff"/>
+<line x1="1045" y1="148" x2="1382" y2="148" stroke="#30363d"/>
+<text x="1059" y="135" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="14" font-weight="700" fill="#e6edf3" text-anchor="start" >REFRESH_TOKEN</text>
+<text x="1059" y="103" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b949e" text-anchor="start" >Hash SHA-256, rotación por familia</text>
+<rect x="1057" y="152" width="22" height="14" rx="3" fill="#d29922" fill-opacity="0.18" stroke="#d29922" stroke-opacity="0.55"/>
+<text x="1068.0" y="162.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="8.5" font-weight="700" fill="#d29922" text-anchor="middle" >PK</text>
+<text x="1103" y="163.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="600" fill="#e6edf3">ID</text>
+<text x="1368" y="163.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" font-weight="400" fill="#8b949e" text-anchor="end" >NUMBER(19)</text>
+<rect x="1046" y="170" width="335" height="22" fill="#1b222c"/>
+<rect x="1057" y="174" width="22" height="14" rx="3" fill="#39c5cf" fill-opacity="0.18" stroke="#39c5cf" stroke-opacity="0.55"/>
+<text x="1068.0" y="184.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="8.5" font-weight="700" fill="#39c5cf" text-anchor="middle" >FK</text>
+<text x="1103" y="185.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#e6edf3">USER_ID</text>
+<text x="1368" y="185.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" font-weight="400" fill="#8b949e" text-anchor="end" >NUMBER(19)</text>
+<rect x="1057" y="196" width="22" height="14" rx="3" fill="#f778ba" fill-opacity="0.18" stroke="#f778ba" stroke-opacity="0.55"/>
+<text x="1068.0" y="206.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="8.5" font-weight="700" fill="#f778ba" text-anchor="middle" >UQ</text>
+<text x="1103" y="207.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#e6edf3">TOKEN</text>
+<text x="1368" y="207.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" font-weight="400" fill="#8b949e" text-anchor="end" >NVARCHAR2(128)</text>
+<rect x="1046" y="214" width="335" height="22" fill="#1b222c"/>
+<rect x="1057" y="218" width="22" height="14" rx="3" fill="#6e7681" fill-opacity="0.18" stroke="#6e7681" stroke-opacity="0.55"/>
+<text x="1068.0" y="228.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="8.5" font-weight="700" fill="#6e7681" text-anchor="middle" >IX</text>
+<text x="1103" y="229.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#e6edf3">FAMILY_ID</text>
+<text x="1368" y="229.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" font-weight="400" fill="#8b949e" text-anchor="end" >RAW(16)</text>
+<text x="1103" y="251.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#e6edf3">EXPIRES_AT</text>
+<text x="1368" y="251.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" font-weight="400" fill="#8b949e" text-anchor="end" >TIMESTAMP(7)</text>
+<rect x="1046" y="258" width="335" height="22" fill="#1b222c"/>
+<text x="1103" y="273.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#e6edf3">USED</text>
+<text x="1368" y="273.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" font-weight="400" fill="#8b949e" text-anchor="end" >NUMBER(1)</text>
+<text x="1103" y="295.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#e6edf3">REVOKED</text>
+<text x="1368" y="295.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" font-weight="400" fill="#8b949e" text-anchor="end" >NUMBER(1)</text>
+<rect x="1045" y="370" width="337" height="528" rx="10" fill="#161b22" stroke="#30363d"/>
+<path d="M1045,380 a10,10 0 0 1 10,-10 h317 a10,10 0 0 1 10,10 v26 h-337 z" fill="#3fb950" fill-opacity="0.16"/>
+<rect x="1045" y="370" width="4" height="36" fill="#3fb950"/>
+<line x1="1045" y1="406" x2="1382" y2="406" stroke="#30363d"/>
+<text x="1059" y="393" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="14" font-weight="700" fill="#e6edf3" text-anchor="start" >UPLOADS</text>
+<text x="1059" y="361" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b949e" text-anchor="start" >Librería de archivos en Cloudinary</text>
+<rect x="1057" y="410" width="22" height="14" rx="3" fill="#d29922" fill-opacity="0.18" stroke="#d29922" stroke-opacity="0.55"/>
+<text x="1068.0" y="420.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="8.5" font-weight="700" fill="#d29922" text-anchor="middle" >PK</text>
+<text x="1103" y="421.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="600" fill="#e6edf3">ID</text>
+<text x="1368" y="421.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" font-weight="400" fill="#8b949e" text-anchor="end" >NUMBER(19)</text>
+<rect x="1046" y="428" width="335" height="22" fill="#1b222c"/>
+<rect x="1057" y="432" width="22" height="14" rx="3" fill="#39c5cf" fill-opacity="0.18" stroke="#39c5cf" stroke-opacity="0.55"/>
+<text x="1068.0" y="442.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="8.5" font-weight="700" fill="#39c5cf" text-anchor="middle" >FK</text>
+<text x="1103" y="443.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#c9d1d9">UPLOADED_BY_ID<tspan fill="#6e7681">?</tspan></text>
+<text x="1368" y="443.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" font-weight="400" fill="#8b949e" text-anchor="end" >NUMBER(19)</text>
+<rect x="1057" y="454" width="22" height="14" rx="3" fill="#f778ba" fill-opacity="0.18" stroke="#f778ba" stroke-opacity="0.55"/>
+<text x="1068.0" y="464.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="8.5" font-weight="700" fill="#f778ba" text-anchor="middle" >UQ</text>
+<text x="1103" y="465.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#e6edf3">PUBLIC_ID</text>
+<text x="1368" y="465.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" font-weight="400" fill="#8b949e" text-anchor="end" >NVARCHAR2(255)</text>
+<rect x="1046" y="472" width="335" height="22" fill="#1b222c"/>
+<text x="1103" y="487.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#e6edf3">URL</text>
+<text x="1368" y="487.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" font-weight="400" fill="#8b949e" text-anchor="end" >NVARCHAR2(1000)</text>
+<text x="1103" y="509.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#e6edf3">SECURE_URL</text>
+<text x="1368" y="509.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" font-weight="400" fill="#8b949e" text-anchor="end" >NVARCHAR2(1000)</text>
+<rect x="1046" y="516" width="335" height="22" fill="#1b222c"/>
+<text x="1103" y="531.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#e6edf3">RESOURCE_TYPE</text>
+<text x="1368" y="531.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" font-weight="400" fill="#8b949e" text-anchor="end" >NVARCHAR2(20)</text>
+<text x="1103" y="553.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#c9d1d9">FORMAT<tspan fill="#6e7681">?</tspan></text>
+<text x="1368" y="553.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" font-weight="400" fill="#8b949e" text-anchor="end" >NVARCHAR2(20)</text>
+<rect x="1046" y="560" width="335" height="22" fill="#1b222c"/>
+<text x="1103" y="575.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#c9d1d9">ORIGINAL_FILENAME<tspan fill="#6e7681">?</tspan></text>
+<text x="1368" y="575.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" font-weight="400" fill="#8b949e" text-anchor="end" >NVARCHAR2(255)</text>
+<text x="1103" y="597.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#c9d1d9">WIDTH<tspan fill="#6e7681">?</tspan></text>
+<text x="1368" y="597.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" font-weight="400" fill="#8b949e" text-anchor="end" >NUMBER(10)</text>
+<rect x="1046" y="604" width="335" height="22" fill="#1b222c"/>
+<text x="1103" y="619.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#c9d1d9">HEIGHT<tspan fill="#6e7681">?</tspan></text>
+<text x="1368" y="619.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" font-weight="400" fill="#8b949e" text-anchor="end" >NUMBER(10)</text>
+<text x="1103" y="641.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#c9d1d9">BYTES<tspan fill="#6e7681">?</tspan></text>
+<text x="1368" y="641.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" font-weight="400" fill="#8b949e" text-anchor="end" >NUMBER(19)</text>
+<rect x="1046" y="648" width="335" height="22" fill="#1b222c"/>
+<text x="1103" y="663.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#c9d1d9">PHASH<tspan fill="#6e7681">?</tspan></text>
+<text x="1368" y="663.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" font-weight="400" fill="#8b949e" text-anchor="end" >NVARCHAR2(64)</text>
+<text x="1103" y="685.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#c9d1d9">BLURHASH<tspan fill="#6e7681">?</tspan></text>
+<text x="1368" y="685.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" font-weight="400" fill="#8b949e" text-anchor="end" >NVARCHAR2(64)</text>
+<rect x="1046" y="692" width="335" height="22" fill="#1b222c"/>
+<text x="1103" y="707.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#e6edf3">PLACEHOLDER</text>
+<text x="1368" y="707.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" font-weight="400" fill="#8b949e" text-anchor="end" >NUMBER(1)</text>
+<text x="1103" y="729.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#c9d1d9">TAGS<tspan fill="#6e7681">?</tspan></text>
+<text x="1368" y="729.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" font-weight="400" fill="#8b949e" text-anchor="end" >NVARCHAR2(2000)</text>
+<rect x="1046" y="736" width="335" height="22" fill="#1b222c"/>
+<text x="1103" y="751.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#c9d1d9">EAGER<tspan fill="#6e7681">?</tspan></text>
+<text x="1368" y="751.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" font-weight="400" fill="#8b949e" text-anchor="end" >NVARCHAR2(2000)</text>
+<text x="1103" y="773.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#c9d1d9">COLORS<tspan fill="#6e7681">?</tspan></text>
+<text x="1368" y="773.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" font-weight="400" fill="#8b949e" text-anchor="end" >NVARCHAR2(2000)</text>
+<rect x="1046" y="780" width="335" height="22" fill="#1b222c"/>
+<text x="1103" y="795.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#c9d1d9">FACES<tspan fill="#6e7681">?</tspan></text>
+<text x="1368" y="795.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" font-weight="400" fill="#8b949e" text-anchor="end" >NVARCHAR2(2000)</text>
+<text x="1103" y="817.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#c9d1d9">PREDOMINANT<tspan fill="#6e7681">?</tspan></text>
+<text x="1368" y="817.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" font-weight="400" fill="#8b949e" text-anchor="end" >NVARCHAR2(2000)</text>
+<rect x="1046" y="824" width="335" height="22" fill="#1b222c"/>
+<rect x="1057" y="828" width="22" height="14" rx="3" fill="#6e7681" fill-opacity="0.18" stroke="#6e7681" stroke-opacity="0.55"/>
+<text x="1068.0" y="838.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="8.5" font-weight="700" fill="#6e7681" text-anchor="middle" >IX</text>
+<text x="1103" y="839.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#e6edf3">CREATED_AT</text>
+<text x="1368" y="839.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" font-weight="400" fill="#8b949e" text-anchor="end" >TIMESTAMP(7)</text>
+<text x="1103" y="861.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#e6edf3">UPDATED_AT</text>
+<text x="1368" y="861.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" font-weight="400" fill="#8b949e" text-anchor="end" >TIMESTAMP(7)</text>
+<rect x="1046" y="868" width="335" height="22" fill="#1b222c"/>
+<text x="1103" y="883.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#c9d1d9">DELETED_AT<tspan fill="#6e7681">?</tspan></text>
+<text x="1368" y="883.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" font-weight="400" fill="#8b949e" text-anchor="end" >TIMESTAMP(7)</text>
+<path d="M1045,441.0 L1003.2,441.0 L1003.2,234.0 L855,234.0" stroke="#0d1117" stroke-width="7" fill="none"/>
+<path d="M1045,441.0 L1003.2,441.0 L1003.2,234.0 L855,234.0" stroke="#8b949e" stroke-width="1.6" fill="none"/>
+<path d="M1031,441.0 L1045,434.0 M1031,441.0 L1045,441.0 M1031,441.0 L1045,448.0" stroke="#8b949e" stroke-width="1.6" fill="none"/>
+<circle cx="1024" cy="441.0" r="4" fill="#0d1117" stroke="#8b949e" stroke-width="1.6"/>
+<line x1="862" y1="228.0" x2="862" y2="240.0" stroke="#8b949e" stroke-width="1.6"/>
+<circle cx="871" cy="234.0" r="4" fill="#0d1117" stroke="#8b949e" stroke-width="1.6"/>
+<rect x="969.6" y="311.0" width="67.2" height="20" rx="10" fill="#1b222c" stroke="#30363d"/>
+<text x="1003.2" y="325.0" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5" font-weight="500" fill="#8b949e" text-anchor="middle" >SET NULL</text>
+<line x1="32" y1="922" x2="1398" y2="922" stroke="#30363d"/>
+<rect x="40" y="937" width="22" height="14" rx="3" fill="#d29922" fill-opacity="0.18" stroke="#d29922" stroke-opacity="0.55"/>
+<text x="51" y="947.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="8.5" font-weight="700" fill="#d29922" text-anchor="middle" >PK</text>
+<text x="70" y="948" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start" >clave primaria</text>
+<rect x="180" y="937" width="22" height="14" rx="3" fill="#39c5cf" fill-opacity="0.18" stroke="#39c5cf" stroke-opacity="0.55"/>
+<text x="191" y="947.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="8.5" font-weight="700" fill="#39c5cf" text-anchor="middle" >FK</text>
+<text x="210" y="948" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start" >clave foránea</text>
+<rect x="320" y="937" width="22" height="14" rx="3" fill="#f778ba" fill-opacity="0.18" stroke="#f778ba" stroke-opacity="0.55"/>
+<text x="331" y="947.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="8.5" font-weight="700" fill="#f778ba" text-anchor="middle" >UQ</text>
+<text x="350" y="948" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start" >único</text>
+<rect x="460" y="937" width="22" height="14" rx="3" fill="#6e7681" fill-opacity="0.18" stroke="#6e7681" stroke-opacity="0.55"/>
+<text x="471" y="947.5" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="8.5" font-weight="700" fill="#6e7681" text-anchor="middle" >IX</text>
+<text x="490" y="948" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start" >índice</text>
+<text x="600" y="948" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#e6edf3" text-anchor="start" >COLUMNA?</text>
+<text x="676" y="948" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start" >admite NULL</text>
+<path d="M804,944 L790,937 M804,944 L790,944 M804,944 L790,951" stroke="#8b949e" stroke-width="1.6" fill="none"/>
+<circle cx="811" cy="944" r="4" fill="#0d1117" stroke="#8b949e" stroke-width="1.6"/>
+<text x="824" y="948" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start" >cero o muchos</text>
+<line x1="947" y1="938" x2="947" y2="950" stroke="#8b949e" stroke-width="1.6"/>
+<line x1="952" y1="938" x2="952" y2="950" stroke="#8b949e" stroke-width="1.6"/>
+<text x="962" y="948" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start" >exactamente uno</text>
+<line x1="1097" y1="938" x2="1097" y2="950" stroke="#8b949e" stroke-width="1.6"/>
+<circle cx="1106" cy="944" r="4" fill="#0d1117" stroke="#8b949e" stroke-width="1.6"/>
+<text x="1118" y="948" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start" >cero o uno</text>
+<rect x="1213.6" y="934" width="60.800000000000004" height="20" rx="10" fill="#1b222c" stroke="#30363d"/>
+<text x="1244" y="948" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5" font-weight="500" fill="#8b949e" text-anchor="middle" >CASCADE</text>
+<text x="1288" y="948" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start" >acción ON DELETE</text>
+<text x="40" y="980" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#6e7681" text-anchor="start" >USERS y ROLES usan borrado lógico: UQ es único junto a DELETED_AT, así que solo cuenta entre registros activos.</text>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTpjOWRhZDA3Zi0xNWI0LTRkMzMtOTg5NC01MGIyYWVmOTQ3YjUAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaLTY/5Yemp3YcOIjITnj/ogAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDo5NjViNzYzYy1lNjZiLTQ1MjItODU0Zi1iYTk2MDY4N2FjNmRscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoOzok7ICjXsrlOkjuFA/jwQAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggHM9s+ZN81DgnUKyLyEtpem3sxGzbaq3/7yvM9xF9kd2kZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaLKdm4+Nqy/OTaqsXeMrZeUAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYILhSZzo8Paz4zhqJgFJIQ2ZKzraiFjJM8KYfxqtcU3R4ZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GbE1Zmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOmM5ZGFkMDdmLTE1YjQtNGQzMy05ODk0LTUwYjJhZWY5NDdiNS9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjhhYjExYTk3LWQ1M2MtNGM5NC05MGZhLTAxZGUyYzdiZTIxNHJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCAcz2z5k3zUOCdQrIvIS2l6bezEbNtqrf/vK8z3EX2R3aJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggiEDOBQh7VxJ2zJQ4TRJgrrDoiDZ7LiXJgKLcLoGGk5eiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFgg92HPtlvaT/Yvq1/ixc79rHYxMFugS+BgqPO1VBlltrN0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQBT17d8rZh2IKwB7CjjcM4+uzTlvkLV56NBJrtmXFV3l4K6CIET+v+Fxn10/EGHQfU3yV/x+xiN2kaZ+417h+pI=</c2pa:manifest></metadata></svg>
