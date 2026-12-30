@@ -155,6 +155,33 @@ dotnet restore .\Module.slnx
 dotnet build .\Module.slnx
 ```
 
+## Integración continua
+
+`.github/workflows/ci.yml` corre en cada pull request hacia `main`, en cada push a `main` y en cada tag `v*`.
+
+| Paso | Qué revisa |
+|---|---|
+| Verificar formato | `dotnet format --verify-no-changes`: falla si el código no tiene el formato del proyecto |
+| Compilar | `dotnet build` en Release |
+| Pruebas | Unitarias e integración; no necesitan Oracle ni secretos (usan SQLite) |
+| Vulnerabilidades | `dotnet list package --vulnerable --include-transitive` |
+| Imagen de Docker | En un PR solo la construye; en `main` y en los tags la publica en Docker Hub |
+
+Antes de subir, deja el formato como lo espera el CI:
+
+```powershell
+dotnet format Module.slnx
+```
+
+Para publicar una versión:
+
+```powershell
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+Secretos del repositorio (*Settings → Secrets and variables → Actions*): `DOCKERHUB_USERNAME` y `DOCKERHUB_TOKEN` (un *Personal access token* de Docker Hub con permiso *Read & Write*). Si la imagen va en otra cuenta, define la variable `DOCKERHUB_IMAGE` (por ejemplo `miusuario/mi-api`).
+
 ## Paquetes y tecnologías
 
 Las versiones indicadas son las declaradas en los archivos `.csproj` (`*` representa una versión comodín que resuelve NuGet al restaurar). La columna **Biblioteca** identifica el módulo/proyecto en cuyo `.csproj` está declarado cada paquete.

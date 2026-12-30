@@ -26,6 +26,22 @@ cd ..\..\..\net-api-rbac;  docker compose up -d --build
 
 La primera vez, crea el `.env` con `Copy-Item .env.example .env` y completa los secretos. No lo repitas después: sobrescribe tu `.env`.
 
+## Imagen publicada
+
+El CI publica la imagen en [Docker Hub](https://hub.docker.com/r/loza64/net-api-rbac) cuando los tests pasan:
+
+| Tag | Cuándo |
+|---|---|
+| `latest` | Cada push a `main` y cada versión |
+| `sha-<commit>` | Cada push a `main` |
+| `1.2.0` · `1.2` | Al crear el tag de git `v1.2.0` |
+
+La imagen no trae secretos: el contenedor no arranca hasta que le pases los de tu `.env`.
+
+```powershell
+docker run -p 3500:3500 --env-file .env loza64/net-api-rbac:latest
+```
+
 ## Comandos útiles
 
 | Tarea | Comando |

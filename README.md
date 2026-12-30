@@ -1,5 +1,8 @@
 # RBAC API · .NET 10 + Oracle
 
+[![CI](https://github.com/Loza64/net-api-rbac/actions/workflows/ci.yml/badge.svg)](https://github.com/Loza64/net-api-rbac/actions/workflows/ci.yml)
+[![Docker Hub](https://img.shields.io/badge/Docker%20Hub-loza64%2Fnet--api--rbac-2496ED?logo=docker&logoColor=white)](https://hub.docker.com/r/loza64/net-api-rbac)
+
 API REST de usuarios, roles y permisos con JWT, refresh token rotativo en cookie `HttpOnly` y jerarquía de roles.
 
 ![Arquitectura](docs/images/architecture.svg)
@@ -57,6 +60,6 @@ Requisitos: SDK de .NET 10, Oracle en ejecución y `dotnet-ef` (`dotnet tool ins
 | [Archivos](docs/archivos.md) | Subir, usar y limpiar uploads |
 | [Configuración](docs/configuracion.md) | Todas las variables |
 | [Reglas de negocio](docs/reglas-de-negocio.md) | Reglas completas y códigos de error |
-| [Desarrollo](docs/desarrollo.md) | Migraciones, pruebas y paquetes |
+| [Desarrollo](docs/desarrollo.md) | Migraciones, pruebas, CI y paquetes |
 | [Producción](docs/produccion.md) | Checklist antes de desplegar |
 | [Roadmap](ROADMAP.md) | Pendientes |

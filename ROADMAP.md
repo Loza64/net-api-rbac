@@ -12,7 +12,9 @@ Pendientes para llevar el proyecto (API + dashboard + infraestructura) a producc
 
 ## Prioridad alta
 
-- [ ] **CI con GitHub Actions**: `dotnet build` + `dotnet test` en la API; `pnpm lint` + tests + `vite build` en el dashboard. Proteger `main` para que no se pueda mergear con el pipeline en rojo.
+- [x] **CI de la API** (`.github/workflows/ci.yml`): formato, build, tests, paquetes vulnerables e imagen publicada en Docker Hub.
+- [ ] **CI del dashboard**: `pnpm lint` + tests + `vite build`.
+- [ ] **Proteger `main`** en GitHub para que no se pueda mergear con el CI en rojo.
 - [ ] **HTTPS y despliegue en AWS**: ALB con certificado de ACM (regla `/api/*` hacia la API y por defecto hacia el dashboard), ECS o EC2, secretos en Secrets Manager.
 - [ ] **Auditoría**: registrar quién creó, editó, bloqueó o eliminó usuarios, roles y permisos, y cuándo.
 
