@@ -1,3 +1,5 @@
+using Module.Api.Auth;
+using Module.Application.Abstractions;
 using Module.Infrastructure.Persistence.Seeding;
 using Scalar.AspNetCore;
 
@@ -19,6 +21,8 @@ public static class WebApiExtensions
                 options.SuppressMapClientErrors = true;
             });
 
+        services.AddHttpContextAccessor();
+        services.AddScoped<ICurrentUser, HttpContextCurrentUser>();
         services.AddProblemDetails();
         services.AddExceptionHandler<GlobalExceptionHandler>();
         services.AddOpenApi();

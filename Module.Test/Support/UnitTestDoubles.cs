@@ -29,3 +29,8 @@ public sealed class StubActorProvider(Actor actor) : IActorProvider
 {
     public Task<Actor> GetAsync(long userId, CancellationToken ct) => Task.FromResult(actor);
 }
+
+public sealed class FakeCurrentUser(long? userId) : ICurrentUser
+{
+    public long? UserId { get; set; } = userId;
+}

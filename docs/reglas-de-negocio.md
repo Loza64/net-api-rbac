@@ -51,6 +51,7 @@ Cada rol tiene un nivel numérico (`level`). A mayor nivel, más autoridad. Los 
 - Nadie modifica su propio usuario desde `/api/users` (responde `403`); los datos propios se cambian en `/api/auth/profile`.
 - La cuenta super admin es intocable desde la administración: no se puede editar, bloquear, eliminar ni restaurar (responde `409`). Sus datos se cambian desde su perfil.
 - El borrado de usuarios y roles es lógico: se registra `DeletedAt` y las consultas normales excluyen los registros eliminados.
+- **Auditoría por usuario:** `USERS`, `ROLES` y `UPLOADS` guardan quién creó (`CREATED_BY_ID`), quién modificó por última vez (`UPDATED_BY_ID`) y quién borró (`DELETED_BY_ID`), con FK a `USERS.ID`. `AppDbContext` las llena solas al guardar, con el usuario del JWT (`ICurrentUser`); ningún servicio las asigna. Quedan en `NULL` cuando no hay sesión: registro público, seeder y jobs. Restaurar un registro limpia `DELETED_BY_ID`. Las actualizaciones masivas con `ExecuteUpdateAsync` (contador de intentos fallidos, revocación de tokens) no pasan por `SaveChanges` y no tocan estas columnas.
 - Bloquear o eliminar un usuario revoca sus refresh tokens activos.
 - Las respuestas de la API serializan las fechas en UTC con formato ISO 8601 y sufijo `Z`.
 - Todos los errores se devuelven en JSON con el mismo formato. Ver [Formato de errores](#formato-de-errores).

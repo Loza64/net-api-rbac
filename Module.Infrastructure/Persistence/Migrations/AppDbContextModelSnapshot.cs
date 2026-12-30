@@ -121,9 +121,17 @@ namespace Module.Infrastructure.Persistence.Migrations
                         .HasColumnType("TIMESTAMP(7)")
                         .HasColumnName("CREATED_AT");
 
+                    b.Property<long?>("CreatedById")
+                        .HasColumnType("NUMBER(19)")
+                        .HasColumnName("CREATED_BY_ID");
+
                     b.Property<DateTime?>("DeletedAt")
                         .HasColumnType("TIMESTAMP(7)")
                         .HasColumnName("DELETED_AT");
+
+                    b.Property<long?>("DeletedById")
+                        .HasColumnType("NUMBER(19)")
+                        .HasColumnName("DELETED_BY_ID");
 
                     b.Property<int>("Level")
                         .HasColumnType("NUMBER(10)")
@@ -139,8 +147,21 @@ namespace Module.Infrastructure.Persistence.Migrations
                         .HasColumnType("TIMESTAMP(7)")
                         .HasColumnName("UPDATED_AT");
 
+                    b.Property<long?>("UpdatedById")
+                        .HasColumnType("NUMBER(19)")
+                        .HasColumnName("UPDATED_BY_ID");
+
                     b.HasKey("Id")
                         .HasName("PK_ROLES");
+
+                    b.HasIndex("CreatedById")
+                        .HasDatabaseName("IX_ROLES_CREATED_BY_ID");
+
+                    b.HasIndex("DeletedById")
+                        .HasDatabaseName("IX_ROLES_DELETED_BY_ID");
+
+                    b.HasIndex("UpdatedById")
+                        .HasDatabaseName("IX_ROLES_UPDATED_BY_ID");
 
                     b.HasIndex("Name", "DeletedAt")
                         .IsUnique()
@@ -176,9 +197,17 @@ namespace Module.Infrastructure.Persistence.Migrations
                         .HasColumnType("TIMESTAMP(7)")
                         .HasColumnName("CREATED_AT");
 
+                    b.Property<long?>("CreatedById")
+                        .HasColumnType("NUMBER(19)")
+                        .HasColumnName("CREATED_BY_ID");
+
                     b.Property<DateTime?>("DeletedAt")
                         .HasColumnType("TIMESTAMP(7)")
                         .HasColumnName("DELETED_AT");
+
+                    b.Property<long?>("DeletedById")
+                        .HasColumnType("NUMBER(19)")
+                        .HasColumnName("DELETED_BY_ID");
 
                     b.Property<string>("Eager")
                         .HasColumnType("NVARCHAR2(2000)")
@@ -241,6 +270,10 @@ namespace Module.Infrastructure.Persistence.Migrations
                         .HasColumnType("TIMESTAMP(7)")
                         .HasColumnName("UPDATED_AT");
 
+                    b.Property<long?>("UpdatedById")
+                        .HasColumnType("NUMBER(19)")
+                        .HasColumnName("UPDATED_BY_ID");
+
                     b.Property<long?>("UploadedById")
                         .HasColumnType("NUMBER(19)")
                         .HasColumnName("UPLOADED_BY_ID");
@@ -261,9 +294,18 @@ namespace Module.Infrastructure.Persistence.Migrations
                     b.HasIndex("CreatedAt")
                         .HasDatabaseName("IX_UPLOADS_CREATED_AT");
 
+                    b.HasIndex("CreatedById")
+                        .HasDatabaseName("IX_UPLOADS_CREATED_BY_ID");
+
+                    b.HasIndex("DeletedById")
+                        .HasDatabaseName("IX_UPLOADS_DELETED_BY_ID");
+
                     b.HasIndex("PublicId")
                         .IsUnique()
                         .HasDatabaseName("IX_UPLOADS_PUBLIC_ID");
+
+                    b.HasIndex("UpdatedById")
+                        .HasDatabaseName("IX_UPLOADS_UPDATED_BY_ID");
 
                     b.HasIndex("UploadedById")
                         .HasDatabaseName("IX_UPLOADS_UPLOADED_BY_ID");
@@ -288,9 +330,17 @@ namespace Module.Infrastructure.Persistence.Migrations
                         .HasColumnType("TIMESTAMP(7)")
                         .HasColumnName("CREATED_AT");
 
+                    b.Property<long?>("CreatedById")
+                        .HasColumnType("NUMBER(19)")
+                        .HasColumnName("CREATED_BY_ID");
+
                     b.Property<DateTime?>("DeletedAt")
                         .HasColumnType("TIMESTAMP(7)")
                         .HasColumnName("DELETED_AT");
+
+                    b.Property<long?>("DeletedById")
+                        .HasColumnType("NUMBER(19)")
+                        .HasColumnName("DELETED_BY_ID");
 
                     b.Property<string>("Email")
                         .IsRequired()
@@ -336,6 +386,10 @@ namespace Module.Infrastructure.Persistence.Migrations
                         .HasColumnType("TIMESTAMP(7)")
                         .HasColumnName("UPDATED_AT");
 
+                    b.Property<long?>("UpdatedById")
+                        .HasColumnType("NUMBER(19)")
+                        .HasColumnName("UPDATED_BY_ID");
+
                     b.Property<string>("Username")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -345,11 +399,20 @@ namespace Module.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("PK_USERS");
 
+                    b.HasIndex("CreatedById")
+                        .HasDatabaseName("IX_USERS_CREATED_BY_ID");
+
+                    b.HasIndex("DeletedById")
+                        .HasDatabaseName("IX_USERS_DELETED_BY_ID");
+
                     b.HasIndex("PhotoId")
                         .HasDatabaseName("IX_USERS_PHOTO_ID");
 
                     b.HasIndex("RoleId")
                         .HasDatabaseName("IX_USERS_ROLE_ID");
+
+                    b.HasIndex("UpdatedById")
+                        .HasDatabaseName("IX_USERS_UPDATED_BY_ID");
 
                     b.HasIndex("Email", "DeletedAt")
                         .IsUnique()
@@ -395,8 +458,47 @@ namespace Module.Infrastructure.Persistence.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Module.Domain.Entities.Role", b =>
+                {
+                    b.HasOne("Module.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_ROLES_USERS_CREATED_BY_ID");
+
+                    b.HasOne("Module.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("DeletedById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_ROLES_USERS_DELETED_BY_ID");
+
+                    b.HasOne("Module.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UpdatedById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_ROLES_USERS_UPDATED_BY_ID");
+                });
+
             modelBuilder.Entity("Module.Domain.Entities.Upload", b =>
                 {
+                    b.HasOne("Module.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_UPLOADS_USERS_CREATED_BY_ID");
+
+                    b.HasOne("Module.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("DeletedById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_UPLOADS_USERS_DELETED_BY_ID");
+
+                    b.HasOne("Module.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UpdatedById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_UPLOADS_USERS_UPDATED_BY_ID");
+
                     b.HasOne("Module.Domain.Entities.User", "UploadedBy")
                         .WithMany()
                         .HasForeignKey("UploadedById")
@@ -408,6 +510,18 @@ namespace Module.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Module.Domain.Entities.User", b =>
                 {
+                    b.HasOne("Module.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_USERS_USERS_CREATED_BY_ID");
+
+                    b.HasOne("Module.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("DeletedById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_USERS_USERS_DELETED_BY_ID");
+
                     b.HasOne("Module.Domain.Entities.Upload", "Photo")
                         .WithMany()
                         .HasForeignKey("PhotoId")
@@ -420,6 +534,12 @@ namespace Module.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("FK_USERS_ROLES_ROLE_ID");
+
+                    b.HasOne("Module.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UpdatedById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_USERS_USERS_UPDATED_BY_ID");
 
                     b.Navigation("Photo");
 

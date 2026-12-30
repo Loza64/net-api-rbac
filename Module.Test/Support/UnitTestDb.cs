@@ -1,5 +1,6 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Module.Application.Abstractions;
 using Module.Domain.Entities;
 using Module.Infrastructure.Persistence;
 
@@ -22,7 +23,7 @@ public sealed class UnitTestDb : IDisposable
         db.Database.EnsureCreated();
     }
 
-    public AppDbContext NewContext() => new(_options);
+    public AppDbContext NewContext(ICurrentUser? currentUser = null) => new(_options, currentUser);
 
     public async Task<Permission[]> AddPermissionsAsync(params string[] names)
     {
