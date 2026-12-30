@@ -13,31 +13,23 @@ namespace Module.Infrastructure.Media;
 
 public sealed class CloudinaryMediaStorage : IMediaStorage
 {
-    public const string UploadBreaker = "cloudinary.upload";
-    public const string DestroyBreaker = "cloudinary.destroy";
-
     private readonly CloudinarySettings _settings;
     private readonly Cloudinary _cloudinary;
     private readonly ResilientCircuit _uploadCircuit;
     private readonly ResilientCircuit _destroyCircuit;
 
-    public CloudinaryMediaStorage(
-        IOptions<CloudinarySettings> options,
-        IOptions<CircuitBreakerSettings> breakerOptions,
-        CircuitBreakerRegistry breakers)
+    public CloudinaryMediaStorage(IOptions<CloudinarySettings> options, CircuitBreakerRegistry circuits)
     {
         _settings = options.Value;
         _cloudinary = new Cloudinary(new Account(_settings.CloudName, _settings.ApiKey, _settings.ApiSecret));
         _cloudinary.Api.Secure = true;
 
-        _uploadCircuit = breakers.Get(UploadBreaker, breakerOptions.Value.UploadTimeoutMs);
-        _destroyCircuit = breakers.Get(DestroyBreaker);
+        _uploadCircuit = circuits.Get(CloudinaryCircuits.Upload);
+        _destroyCircuit = circuits.Get(CloudinaryCircuits.Destroy);
     }
 
-    public Task<StoredMedia> UploadAsync(FileUpload file, IReadOnlyList<string> tags, CancellationToken ct)
-    {
-        var cloudinary = _cloudinary;
-        return _uploadCircuit.ExecuteAsync(async token =>
+    public Task<StoredMedia> UploadAsync(FileUpload file, IReadOnlyList<string> tags, CancellationToken ct) =>
+        _uploadCircuit.ExecuteAsync(async token =>
         {
             if (file.Content.CanSeek) file.Content.Position = 0;
             var description = new FileDescription(file.FileName, file.Content);
@@ -45,7 +37,7 @@ public sealed class CloudinaryMediaStorage : IMediaStorage
 
             BaseResult result = ResolveResourceType(file.ContentType) switch
             {
-                ResourceType.Video => await cloudinary.UploadAsync(new VideoUploadParams
+                ResourceType.Video => await _cloudinary.UploadAsync(new VideoUploadParams
                 {
                     File = description,
                     Folder = _settings.Folder,
@@ -54,7 +46,7 @@ public sealed class CloudinaryMediaStorage : IMediaStorage
                     UniqueFilename = true,
                     Overwrite = false
                 }, cancellationToken: token),
-                ResourceType.Raw => await cloudinary.UploadAsync(new RawUploadParams
+                ResourceType.Raw => await _cloudinary.UploadAsync(new RawUploadParams
                 {
                     File = description,
                     Folder = _settings.Folder,
@@ -63,7 +55,7 @@ public sealed class CloudinaryMediaStorage : IMediaStorage
                     UniqueFilename = true,
                     Overwrite = false
                 }, cancellationToken: token),
-                _ => await cloudinary.UploadAsync(new ImageUploadParams
+                _ => await _cloudinary.UploadAsync(new ImageUploadParams
                 {
                     File = description,
                     Folder = _settings.Folder,
@@ -81,23 +73,19 @@ public sealed class CloudinaryMediaStorage : IMediaStorage
             EnsureSuccess(result, "subir el archivo");
             return ToStoredMedia(result.JsonObj);
         }, ct);
-    }
 
-    public Task DeleteAsync(string publicId, string resourceType, CancellationToken ct)
-    {
-        var cloudinary = _cloudinary;
-        return _destroyCircuit.ExecuteAsync(async token =>
+    public Task DeleteAsync(string publicId, string resourceType, CancellationToken ct) =>
+        _destroyCircuit.ExecuteAsync(async token =>
         {
-            var result = await cloudinary.DestroyAsync(new DeletionParams(publicId)
+            var result = await _cloudinary.DestroyAsync(new DeletionParams(publicId)
             {
                 ResourceType = ParseResourceType(resourceType),
                 Invalidate = true
-            });
+            }).WaitAsync(token);
+
             if (result.Error is not null && result.StatusCode != HttpStatusCode.NotFound)
                 EnsureSuccess(result, "eliminar el archivo");
-            return true;
         }, ct);
-    }
 
     private static ResourceType ResolveResourceType(string contentType) =>
         contentType.StartsWith("video/", StringComparison.OrdinalIgnoreCase) ? ResourceType.Video

@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 using Module.Application.Abstractions;
 using Module.Infrastructure.Auth;
 using Module.Infrastructure.Configuration;
@@ -47,9 +48,8 @@ public static class DependencyInjection
         services.AddSingleton(provider =>
         {
             var registry = ActivatorUtilities.CreateInstance<CircuitBreakerRegistry>(provider);
-            var breakerSettings = provider.GetRequiredService<Microsoft.Extensions.Options.IOptions<CircuitBreakerSettings>>().Value;
-            registry.Get(CloudinaryMediaStorage.UploadBreaker, breakerSettings.UploadTimeoutMs);
-            registry.Get(CloudinaryMediaStorage.DestroyBreaker);
+            var settings = provider.GetRequiredService<IOptions<CircuitBreakerSettings>>().Value;
+            CloudinaryCircuits.Register(registry, settings);
             return registry;
         });
         services.AddSingleton<IMediaStorage, CloudinaryMediaStorage>();
