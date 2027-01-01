@@ -201,7 +201,8 @@ Las versiones indicadas son las declaradas en los archivos `.csproj` (`*` repres
 | `BCrypt.Net-Next` | `4.2.0` | `Module.Infrastructure` | Genera y verifica hashes de contraseñas. |
 | `System.IdentityModel.Tokens.Jwt` | `8.*` | `Module.Infrastructure` | Crea y serializa tokens JWT. |
 | `CloudinaryDotNet` | `1.29.3` | `Module.Infrastructure` | Sube y elimina archivos en Cloudinary. |
-| `Polly.Core` | `8.7.0` | `Module.Infrastructure` | Circuit breaker y timeout para las llamadas a Cloudinary. |
+| `Polly.Core` | `8.7.0` | `Module.Infrastructure` | Estrategias de resiliencia: circuit breaker, timeout y reintentos. |
+| `Polly.Extensions` | `8.7.0` | `Module.Infrastructure` | Registra los pipelines en DI (`AddResiliencePipeline`) y emite su telemetría (logs y métricas). |
 | `Cronos` | `0.13.0` | `Module.Infrastructure` | Interpreta la expresión cron del job de limpieza de uploads huérfanos. |
 | `BlurHashSharp` | `1.3.4` | `Module.Infrastructure` | Calcula el BlurHash a partir de los píxeles (la misma librería que usa Jellyfin; licencia MIT). |
 | `SkiaSharp` | `3.119.2` | `Module.Infrastructure` | Decodifica y reduce las imágenes para calcular su BlurHash (licencia MIT). |

@@ -2,6 +2,8 @@ using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Module.Application.Common;
+using Polly.CircuitBreaker;
+using Polly.Timeout;
 using System.Data.Common;
 
 namespace Module.Api.Infrastructure;
@@ -11,6 +13,9 @@ public class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger, IHos
 {
     private const string DatabaseUnavailable =
         "La base de datos no está disponible en este momento. Intenta de nuevo más tarde.";
+
+    private const string ExternalServiceUnavailable =
+        "Un servicio externo no está disponible en este momento. Intenta de nuevo en unos segundos.";
 
     public async ValueTask<bool> TryHandleAsync(HttpContext context, Exception exception, CancellationToken ct)
     {
@@ -64,6 +69,8 @@ public class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger, IHos
                 "No se pudo guardar porque entra en conflicto con otros datos existentes.", false),
             RetryLimitExceededException => (StatusCodes.Status503ServiceUnavailable, DatabaseUnavailable, false),
             DbException { IsTransient: true } => (StatusCodes.Status503ServiceUnavailable, DatabaseUnavailable, false),
+            BrokenCircuitException => (StatusCodes.Status503ServiceUnavailable, ExternalServiceUnavailable, false),
+            TimeoutRejectedException => (StatusCodes.Status503ServiceUnavailable, ExternalServiceUnavailable, false),
             TimeoutException => (StatusCodes.Status504GatewayTimeout,
                 ErrorResponseWriter.DefaultMessage(StatusCodes.Status504GatewayTimeout), false),
             NotImplementedException => (StatusCodes.Status501NotImplemented,

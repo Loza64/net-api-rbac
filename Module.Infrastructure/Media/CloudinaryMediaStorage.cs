@@ -7,6 +7,8 @@ using Module.Application.Contracts.Uploads;
 using Module.Infrastructure.Resilience;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
+using Polly;
+using Polly.Registry;
 using System.Net;
 
 namespace Module.Infrastructure.Media;
@@ -15,21 +17,21 @@ public sealed class CloudinaryMediaStorage : IMediaStorage
 {
     private readonly CloudinarySettings _settings;
     private readonly Cloudinary _cloudinary;
-    private readonly ResilientCircuit _uploadCircuit;
-    private readonly ResilientCircuit _destroyCircuit;
+    private readonly ResiliencePipeline _uploadPipeline;
+    private readonly ResiliencePipeline _destroyPipeline;
 
-    public CloudinaryMediaStorage(IOptions<CloudinarySettings> options, CircuitBreakerRegistry circuits)
+    public CloudinaryMediaStorage(IOptions<CloudinarySettings> options, ResiliencePipelineProvider<string> pipelines)
     {
         _settings = options.Value;
         _cloudinary = new Cloudinary(new Account(_settings.CloudName, _settings.ApiKey, _settings.ApiSecret));
         _cloudinary.Api.Secure = true;
 
-        _uploadCircuit = circuits.Get(CloudinaryCircuits.Upload);
-        _destroyCircuit = circuits.Get(CloudinaryCircuits.Destroy);
+        _uploadPipeline = pipelines.GetPipeline(PollyPipelines.CloudinaryUpload);
+        _destroyPipeline = pipelines.GetPipeline(PollyPipelines.CloudinaryDestroy);
     }
 
     public Task<StoredMedia> UploadAsync(FileUpload file, IReadOnlyList<string> tags, CancellationToken ct) =>
-        _uploadCircuit.ExecuteAsync(async token =>
+        _uploadPipeline.ExecuteAsync(async token =>
         {
             if (file.Content.CanSeek) file.Content.Position = 0;
             var description = new FileDescription(file.FileName, file.Content);
@@ -72,10 +74,10 @@ public sealed class CloudinaryMediaStorage : IMediaStorage
 
             EnsureSuccess(result, "subir el archivo");
             return ToStoredMedia(result.JsonObj);
-        }, ct);
+        }, ct).AsTask();
 
     public Task DeleteAsync(string publicId, string resourceType, CancellationToken ct) =>
-        _destroyCircuit.ExecuteAsync(async token =>
+        _destroyPipeline.ExecuteAsync(async token =>
         {
             var result = await _cloudinary.DestroyAsync(new DeletionParams(publicId)
             {
@@ -85,7 +87,7 @@ public sealed class CloudinaryMediaStorage : IMediaStorage
 
             if (result.Error is not null && result.StatusCode != HttpStatusCode.NotFound)
                 EnsureSuccess(result, "eliminar el archivo");
-        }, ct);
+        }, ct).AsTask();
 
     private static ResourceType ResolveResourceType(string contentType) =>
         contentType.StartsWith("video/", StringComparison.OrdinalIgnoreCase) ? ResourceType.Video

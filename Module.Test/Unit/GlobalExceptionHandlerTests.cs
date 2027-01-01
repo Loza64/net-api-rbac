@@ -5,6 +5,8 @@ using Microsoft.Extensions.Hosting.Internal;
 using Microsoft.Extensions.Logging.Abstractions;
 using Module.Api.Infrastructure;
 using Module.Application.Common;
+using Polly.CircuitBreaker;
+using Polly.Timeout;
 using System.Data.Common;
 using System.Text.Json;
 
@@ -64,6 +66,23 @@ public class GlobalExceptionHandlerTests
 
         Assert.Equal(StatusCodes.Status503ServiceUnavailable, status);
         Assert.DoesNotContain("ORA-", body.GetRawText());
+    }
+
+    [Fact]
+    public async Task An_open_polly_circuit_returns_service_unavailable()
+    {
+        var (status, body) = await HandleAsync(new BrokenCircuitException());
+
+        Assert.Equal(StatusCodes.Status503ServiceUnavailable, status);
+        Assert.Contains("servicio externo", body.GetProperty("message").GetString());
+    }
+
+    [Fact]
+    public async Task A_polly_timeout_returns_service_unavailable()
+    {
+        var (status, _) = await HandleAsync(new TimeoutRejectedException());
+
+        Assert.Equal(StatusCodes.Status503ServiceUnavailable, status);
     }
 
     [Fact]

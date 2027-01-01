@@ -7,10 +7,10 @@ namespace Module.Api.Controllers;
 
 [ApiController]
 [Route("api/health")]
-public class HealthController(CircuitBreakerRegistry registry) : ControllerBase
+public class HealthController(PollyCircuitStates circuits) : ControllerBase
 {
-    public sealed record CircuitBreakersResponse(IReadOnlyList<CircuitBreakerSnapshot> Data);
+    public sealed record PollyCircuitsResponse(IReadOnlyList<PollyCircuitSnapshot> Data);
 
-    [HttpGet("circuit-breakers"), HasPermission(PermissionNames.SystemRead)]
-    public CircuitBreakersResponse GetCircuitBreakers() => new(registry.GetStatus());
+    [HttpGet("polly"), HasPermission(PermissionNames.SystemRead)]
+    public PollyCircuitsResponse GetPollyCircuits() => new(circuits.GetStatus());
 }

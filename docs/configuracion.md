@@ -48,7 +48,7 @@ Así, lo que corre es exactamente lo que se ve en `appsettings.json` más lo que
 | `AUTH__REFRESHCOOKIE__SECURE` | `true` | Exige HTTPS; los navegadores la aceptan también en `http://localhost` y `http://*.localhost`. |
 | `AUTH__REFRESHCOOKIE__SAMESITE` | `Strict` | `Lax` o `None` (este último exige `Secure`) solo si el frontend vive en otro sitio. |
 
-## Cloudinary y circuit breaker
+## Cloudinary
 
 | Variable | Valor recomendado | Descripción |
 |---|---|---|
@@ -56,12 +56,21 @@ Así, lo que corre es exactamente lo que se ve en `appsettings.json` más lo que
 | `CLOUDINARY__APIKEY` | El de tu cuenta | |
 | `CLOUDINARY__APISECRET` | El de tu cuenta | Secreto. |
 | `CLOUDINARY__FOLDER` | `net-web-api` | Carpeta donde se guardan los archivos. |
-| `CIRCUITBREAKER__TIMEOUTMS` | `8000` | Tiempo máximo de cada llamada a Cloudinary (borrado), en ms. |
-| `CIRCUITBREAKER__UPLOADTIMEOUTMS` | `90000` | Tiempo máximo de cada subida; debe alcanzar para 100 MB. |
-| `CIRCUITBREAKER__ERRORTHRESHOLDPERCENTAGE` | `50` | Porcentaje de fallos que abre el circuito. |
-| `CIRCUITBREAKER__RESETTIMEOUTMS` | `15000` | Tiempo que el circuito queda abierto antes de volver a probar. |
-| `CIRCUITBREAKER__VOLUMETHRESHOLD` | `5` | Mínimo de llamadas en la ventana para poder abrir el circuito. |
-| `CIRCUITBREAKER__SAMPLINGDURATIONMS` | `10000` | Ventana de muestreo de fallos. |
+
+## Polly (resiliencia de las llamadas a Cloudinary)
+
+Los nombres siguen las opciones de Polly: `CircuitBreaker*` configura `CircuitBreakerStrategyOptions`, `Timeout*` la estrategia de timeout y `Retry*` `RetryStrategyOptions`.
+
+| Variable | Valor recomendado | Descripción |
+|---|---|---|
+| `POLLY__CIRCUITBREAKERFAILURERATIO` | `0.5` | `FailureRatio`: proporción de fallos que abre el circuito (0.01 a 1). |
+| `POLLY__CIRCUITBREAKERMINIMUMTHROUGHPUT` | `5` | `MinimumThroughput`: mínimo de llamadas en la ventana para poder abrirlo. |
+| `POLLY__CIRCUITBREAKERSAMPLINGDURATIONMS` | `10000` | `SamplingDuration`: ventana en la que se cuentan los fallos. |
+| `POLLY__CIRCUITBREAKERBREAKDURATIONMS` | `15000` | `BreakDuration`: tiempo que queda abierto antes de volver a probar. |
+| `POLLY__TIMEOUTUPLOADMS` | `90000` | Timeout de cada subida; debe alcanzar para 100 MB. |
+| `POLLY__TIMEOUTDESTROYMS` | `8000` | Timeout de cada intento de borrado. |
+| `POLLY__RETRYDESTROYMAXATTEMPTS` | `2` | `MaxRetryAttempts` del borrado (0 a 5; 0 lo desactiva). Las subidas no se reintentan para no duplicar archivos. |
+| `POLLY__RETRYDELAYMS` | `500` | `Delay`: espera antes del primer reintento; crece de forma exponencial, con jitter. |
 
 ## Jobs en segundo plano
 

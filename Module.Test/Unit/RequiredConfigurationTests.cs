@@ -35,21 +35,23 @@ public class RequiredConfigurationTests
     {
         var configuration = Configuration(new()
         {
-            ["CircuitBreaker:UploadTimeoutMs"] = "90000",
-            ["CircuitBreaker:ErrorThresholdPercentage"] = "50",
-            ["CircuitBreaker:ResetTimeoutMs"] = "15000",
-            ["CircuitBreaker:VolumeThreshold"] = "5",
-            ["CircuitBreaker:SamplingDurationMs"] = "10000"
+            ["Polly:CircuitBreakerFailureRatio"] = "0.5",
+            ["Polly:CircuitBreakerMinimumThroughput"] = "5",
+            ["Polly:CircuitBreakerSamplingDurationMs"] = "10000",
+            ["Polly:CircuitBreakerBreakDurationMs"] = "15000",
+            ["Polly:TimeoutUploadMs"] = "90000",
+            ["Polly:RetryDestroyMaxAttempts"] = "2",
+            ["Polly:RetryDelayMs"] = "500"
         });
         var services = new ServiceCollection();
-        services.AddOptions<CircuitBreakerSettings>()
-            .BindRequired(configuration, CircuitBreakerSettings.SectionName);
+        services.AddOptions<PollySettings>()
+            .BindRequired(configuration, PollySettings.SectionName);
         using var provider = services.BuildServiceProvider();
 
         var error = Assert.Throws<OptionsValidationException>(() =>
-            provider.GetRequiredService<IOptions<CircuitBreakerSettings>>().Value);
+            provider.GetRequiredService<IOptions<PollySettings>>().Value);
 
-        Assert.Contains("CircuitBreaker:TimeoutMs", error.Message);
+        Assert.Contains("Polly:TimeoutDestroyMs", error.Message);
     }
 
     [Fact]

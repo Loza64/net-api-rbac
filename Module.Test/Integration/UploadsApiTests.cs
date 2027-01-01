@@ -122,11 +122,11 @@ public class UploadsApiTests : ModuleApiTestBase
 
     [Fact]
     [Trait("Category", "positive")]
-    public async Task Circuit_breaker_status_requires_authentication_and_lists_cloudinary_breakers()
+    public async Task Polly_status_requires_authentication_and_lists_the_cloudinary_pipelines()
     {
-        var anonymous = await Client.GetAsync("/api/health/circuit-breakers");
+        var anonymous = await Client.GetAsync("/api/health/polly");
         await LoginAsSuperAdminAsync();
-        var response = await Client.GetAsync("/api/health/circuit-breakers");
+        var response = await Client.GetAsync("/api/health/polly");
         var body = await response.Content.ReadAsStringAsync();
 
         Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);

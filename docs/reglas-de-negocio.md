@@ -82,7 +82,7 @@ Cualquier respuesta de error de la API, venga de un middleware de ASP.NET Core o
 | `499` | El cliente canceló la petición; no se envía cuerpo y se registra como información | `GlobalExceptionHandler` |
 | `500` | Error inesperado: siempre `"Error interno"` | `GlobalExceptionHandler` |
 | `501` | Funcionalidad no implementada | `NotImplementedException` |
-| `503` | Base de datos no disponible (error transitorio) o servicio externo caído (circuit breaker de Cloudinary) | `DbException.IsTransient`, `RetryLimitExceededException`, `AppException` |
+| `503` | Base de datos no disponible (error transitorio) o servicio externo caído: circuito de Polly abierto o timeout | `DbException.IsTransient`, `RetryLimitExceededException`, `BrokenCircuitException`, `TimeoutRejectedException` |
 | `504` | Tiempo de espera agotado | `TimeoutException` |
 
 Los servicios de `Application` no devuelven códigos HTTP: lanzan `AppException` con un mensaje para el usuario y `GlobalExceptionHandler` la traduce. Los errores inesperados (500 y 503) se registran como error, los errores del cliente que no son `AppException` (413, 409 de base de datos) como advertencia, y las `AppException` no se registran porque son respuestas esperadas.
